@@ -11,7 +11,7 @@ import Logo from "../../../public/Logo.webp";
 
 export default function Footer() {
   return (
-    <div className="w-full ">
+    <div className="w-full">
       <div className="w-full text-gray-500 md:flex flex-row grid grid-cols-1 mb-6">
         <div className="basis-1/4 mx-10 p-10">
           <Image
@@ -83,17 +83,17 @@ export default function Footer() {
           </ul>
         </div>
       </div>
-      <div className="flex  flex-col lg:flex-row justify-items-center border-t-2 p-4 border-black justify-evenly text-lg text-gray-500  pl-[4px] pb-[40px] gap-4 lg:pl-[26px] ">
-        <div className="basis-1/4">
-          <h1 className="flex flex-wrap">
+      <div className="flex flex-col lg:flex-row justify-items-center border-t-2 p-4 border-black justify-evenly text-lg text-gray-500  pl-[4px] pb-[40px] gap-4 lg:pl-[26px] ">
+        <div className="basis-1/4 text-center lg:block flex justify-center">
+          <h1>
             Copyright{" "}
-            <span className="mx-1 inline-block align-top ">
-              <Copyright />
+            <span className="mr-1 inline-block align-top">
+              <Copyright className="h-4 w-4" />
             </span>
             2023 Dine Market(AHMED)
           </h1>
         </div>
-        <div className="basis-1/4">
+        <div className="basis-1/4 text-center lg:block">
           <h1>
             Designed by{" "}
             <span className="text-black font-bold">
@@ -101,8 +101,8 @@ export default function Footer() {
             </span>
           </h1>
         </div>
-        <div className="basis-1/4">
-          <h1 className="">
+        <div className="basis-1/4 text-center lg:block">
+          <h1>
             Code by{" "}
             <span className="text-black font-bold">
               Ahmed Ali Ansari (PIAIC171908)

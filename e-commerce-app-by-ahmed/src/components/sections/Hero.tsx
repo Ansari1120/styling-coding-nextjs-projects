@@ -3,11 +3,14 @@ import { Button } from "../ui/button";
 import { Badge } from "../ui/badge";
 import Image from "next/image";
 import ProductList from "@/app/views/ProductList";
+import ProductCorousel from "@/app/views/ProductCorousel";
+import SectionTwo from "./HeroSection2";
+import Newslatter from "./Newsletter";
 
 const Hero = () => {
   return (
     <>
-      <div className="flex px-28 py-14 flex-col  lg:flex-row gap-y-2">
+      <div className="flex md:px-28 py-14 flex-col  lg:flex-row gap-y-2">
         <div className="basis-1/3">
           <Badge className="py-3 px-6 rounded-lg bg-blue-200 text-blue-700 text-lg font-bold">
             Sale 70%
@@ -59,8 +62,9 @@ const Hero = () => {
             </div>
           </div>
         </div>
-        <div className="lg:flex-1 lg:ml-56">
+        <div className="md:flex-1 md:ml-56 mt-10">
           <Image
+            className="bg-pink-100 rounded-full"
             src={"/header.webp"}
             alt="Hero Logo"
             width={900}
@@ -68,7 +72,10 @@ const Hero = () => {
           />
         </div>
       </div>
-   <ProductList />
+      <ProductCorousel />
+      <ProductList />
+      <SectionTwo />
+      <Newslatter />
     </>
   );
 };

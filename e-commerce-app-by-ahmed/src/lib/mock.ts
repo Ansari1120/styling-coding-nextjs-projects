@@ -1,3 +1,4 @@
+"use client";
 import { product } from "./types";
 
 import p1 from "../../public/p1.png";
@@ -9,13 +10,16 @@ import p7 from "../../public/p7.png";
 import p8 from "../../public/p8.png";
 import m1 from "../../public/m1.png";
 import m2 from "../../public/m2.png";
+import { cookies } from "next/headers";
 
 export const Products: product[] = [
   {
     id: "1",
     name: "Brushed Raglen Sweatshirt",
     price: 195,
-    category: "female",
+    category: {
+      name: "female",
+    },
     image: p1,
     type: "shirt",
   },
@@ -23,7 +27,9 @@ export const Products: product[] = [
     id: "2",
     name: "Camryn Sash Tie Dress",
     price: 545,
-    category: "female",
+    category: {
+      name: "female",
+    },
     image: p2,
     type: "dress",
   },
@@ -31,7 +37,9 @@ export const Products: product[] = [
     id: "3",
     name: "Flex Sweatshirt",
     price: 175,
-    category: "female",
+    category: {
+      name: "female",
+    },
     image: p3,
     type: "sweater",
   },
@@ -39,7 +47,9 @@ export const Products: product[] = [
     id: "4",
     name: "Flex Sweatpants",
     price: 185,
-    category: "female",
+    category: {
+      name: "female",
+    },
     image: p5,
     type: "pants",
   },
@@ -47,7 +57,9 @@ export const Products: product[] = [
     id: "5",
     name: "Flex Sweatpants",
     price: 150,
-    category: "female",
+    category: {
+      name: "female",
+    },
     image: p6,
     type: "pants",
   },
@@ -55,7 +67,9 @@ export const Products: product[] = [
     id: "6",
     name: "Brushed Bomber",
     price: 225,
-    category: "female",
+    category: {
+      name: "female",
+    },
     image: p7,
     type: "jackets",
   },
@@ -63,7 +77,9 @@ export const Products: product[] = [
     id: "7",
     name: "Musical Tank",
     price: 75,
-    category: "female",
+    category: {
+      name: "female",
+    },
     image: p8,
     type: "shirt",
   },
@@ -71,7 +87,9 @@ export const Products: product[] = [
     id: "8",
     name: "Flex Push Button Bomber",
     price: 225,
-    category: "male",
+    category: {
+      name: "male",
+    },
     image: m1,
     type: "sweater",
   },
@@ -79,8 +97,15 @@ export const Products: product[] = [
     id: "9",
     name: "Raglen Sweatshirt",
     price: 195,
-    category: "male",
+    category: {
+      name: "male",
+    },
     image: m2,
     type: "jackets",
   },
 ];
+import React from "react";
+
+
+
+
