@@ -32,7 +32,7 @@ export default function Login() {
           signIn("credentials", {
             email: cridentials.email,
             password: cridentials.password,
-            callbackUrl: "/",
+            callbackUrl: "/", // where to land when logged in.
             redirect: true,
           });
         } else if (response?.status == 404) {

@@ -1,8 +1,16 @@
 import React, { cache } from "react";
 import AddPost from "../components/AddPost";
 import PostsList from "../components/PostsList";
+import { getServerSession } from "next-auth";
+import { options } from "../api/auth/[...nextauth]/options";
+import { redirect } from "next/navigation";
 
 async function getPosts() {
+  const session = await getServerSession(options);
+  
+  if (!session) {
+    redirect("/admin");
+  }
   const response = await fetch("http://localhost:3000/api/post", {
     cache: "no-store",
   });
