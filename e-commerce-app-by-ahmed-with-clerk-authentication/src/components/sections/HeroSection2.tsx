@@ -1,92 +1,54 @@
-"use client";
 import Image from "next/image";
+import Link from "next/link";
 import p4 from "../../../public/p4.webp";
-import { useRouter } from "next/navigation";
 
-const SectionTwo = () => {
-  const router = useRouter();
-  const navigate = () => {
-    router.push(`/allProducts`);
-  };
-  return (
-    <div className="px-1 text-gray-700">
-      {/* top */}
-      <div className="flex justify-start md:justify-end text-4xl md:text-5xl font-bold py-4 ">
-        <h6 className="max-w-[27rem]">
-          Unique and Authentic Vintage Designer Jewellery
-        </h6>
-      </div>
+const points = [
+  { t: "Quality materials", d: "Natural, durable fabrics chosen to feel good and last season after season." },
+  { t: "Ethically crafted", d: "Made in small workshops by people who are paid fairly for their skill." },
+  { t: "Timeless design", d: "Clean silhouettes and versatile colours that pair with everything you own." },
+  { t: "Easy returns", d: "Not the right fit? Send it back — shopping should be risk free." },
+];
 
-      {/* bottom */}
-      <div className="flex flex-col md:flex-row justify-between py-4 mt-2 gap-5">
-        {/* left */}
-
-        <div className="relative basis-1/2  gap-6 lg:gap-10 grid grid-cols-2 grid-rows-2">
-          <div className="absolute -z-50 text-slate-200 inset-0">
-            <h6 className="text-5xl md:text-7xl lg:text-[7.3rem] leading-[5.9rem] font-bold">
-              Different from others
-            </h6>
+const SectionTwo = () => (
+  <section id="why-us" aria-labelledby="why-title" className="py-16">
+    <h2
+      id="why-title"
+      className="max-w-2xl text-3xl font-extrabold tracking-tight text-gray-900 md:text-5xl"
+    >
+      Timeless essentials, made to last
+    </h2>
+    <div className="mt-10 grid items-center gap-10 lg:grid-cols-2">
+      <dl className="grid gap-8 sm:grid-cols-2">
+        {points.map((p) => (
+          <div key={p.t}>
+            <dt className="text-lg font-semibold text-gray-900">{p.t}</dt>
+            <dd className="mt-2 text-gray-600">{p.d}</dd>
           </div>
-          <div className="max-w-[13rem] space-y-2">
-            <h6 className="font-semibold text-xl">
-              Using Good Quality Materials
-            </h6>
-            <p className="text-lg leading-5">
-              Lorem ipsum dolor sit amt, consectetur adipiscing elit.
-            </p>
-          </div>
-          <div className="max-w-[13rem] space-y-2">
-            <h6 className="font-semibold text-xl">
-              Using Good Quality Materials
-            </h6>
-            <p className="text-lg leading-5">
-              Lorem ipsum dolor sit amt, consectetur adipiscing elit.
-            </p>
-          </div>
-          <div className="max-w-[13rem] space-y-2">
-            <h6 className="font-semibold text-xl">
-              Using Good Quality Materials
-            </h6>
-            <p className="text-lg leading-5">
-              Lorem ipsum dolor sit amt, consectetur adipiscing elit.
-            </p>
-          </div>
-          <div className="max-w-[13rem] space-y-2">
-            <h6 className="font-semibold text-xl">
-              Using Good Quality Materials
-            </h6>
-            <p className="text-lg leading-5">
-              Lorem ipsum dolor sit amt, consectetur adipiscing elit.
-            </p>
-          </div>
-        </div>
-
-        {/* right */}
-        <div className="flex flex-col lg:flex-row basis-1/2">
-          <div className="w-full px-4 lg:px-0 lg:w-80">
-            <Image width={1000} height={1000} src={p4} alt="female" />
-          </div>
-          <div className="space-y-6 md:space-y-4 p-6">
-            <p
-              style={{ wordSpacing: "0.8rem" }}
-              className="h-[90%] lg:max-w-[15rem]"
-            >
-              This piece is ethically crafted in our small family-owned workshop
-              in Peru with unmatched attention to detail and care. The Natural
-              color is the actual natural color of the fiber, undyed and 100%
-              traceable.
-            </p>
-            <button
-              onClick={navigate}
-              className="text-white bg-gray-900 rounded-md py-2 px-6"
-            >
-              See All Products
-            </button>
-          </div>
+        ))}
+      </dl>
+      <div className="grid items-center gap-6 sm:grid-cols-2">
+        <Image
+          src={p4}
+          alt="Model wearing a Dine Market piece"
+          className="h-auto w-full rounded-2xl object-cover"
+          sizes="(min-width:1024px) 20vw, 50vw"
+        />
+        <div>
+          <p className="text-gray-600">
+            Each piece is crafted with unmatched attention to detail. The
+            natural colour is the actual colour of the fibre — undyed and 100%
+            traceable.
+          </p>
+          <Link
+            href="/allProducts"
+            className="mt-5 inline-block rounded-full bg-gray-900 px-6 py-2.5 text-sm font-medium text-white hover:bg-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2"
+          >
+            See all products
+          </Link>
         </div>
       </div>
     </div>
-  );
-};
+  </section>
+);
 
 export default SectionTwo;

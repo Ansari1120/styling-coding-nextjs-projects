@@ -1,77 +1,64 @@
-"use client";
-import MyLoader from "@/app/views/loader";
-import ProductCard from "@/components/sections/ProductCard";
-import { client } from "@/lib/sanityClient";
-import { product } from "@/lib/types";
-import Link from "next/link";
-import { useEffect, useState } from "react";
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import ProductGrid from "@/components/sections/ProductGrid";
+import PageHeader from "@/components/sections/PageHeader";
+import { CATEGORIES, getProductsByCategory, isCategory } from "@/lib/seo";
 
-const getProductData = async () => {
-  const res = await client.fetch(`*[_type == 'product']{
-    name,
-    'image': image.asset->url,
-    price,
-    category -> {
-      name
-    },
-    id,
-    type,
-  }`);
-  return res;
-};
-const getProductsByCategory = async (category: string | any) => {
-  const required = await getProductData();
-  console.log(required);
-  return required.filter(
-    (product: product) =>
-      product.category &&
-      product.category.name === category &&
-      product.image !== null
-  );
-};
-export default function Page({ params }: { params: { slug: string } }) {
-  const [data, setData] = useState([]);
-  const [loader, setLoader] = useState(true);
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const result = await getProductsByCategory(params.slug);
-        setLoader(false);
-        setData(result);
-      } catch (e) {
-        console.log(e);
-        setLoader(false);
-      }
-    };
-    fetchData();
-  }, []);
-  console.log(data);
+export const revalidate = 60;
+
+export function generateStaticParams() {
+  return CATEGORIES.map((c) => ({ slug: c.slug }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: { slug: string };
+}): Promise<Metadata> {
+  if (!isCategory(params.slug)) return { title: "Not found" };
+  const label = CATEGORIES.find((c) => c.slug === params.slug)!.label;
+  const products = await getProductsByCategory(params.slug);
+  const names = products.slice(0, 3).map((p) => p.name).join(", ");
+  return {
+    title: `${label} Clothing`,
+    description: `Shop ${label.toLowerCase()} clothing at Dine Market${names ? `: ${names} and more` : ""}.`,
+    alternates: { canonical: `/category/${params.slug}` },
+    openGraph: { title: `${label} Clothing | Dine Market`, url: `/category/${params.slug}` },
+  };
+}
+
+export default async function Page({
+  params,
+  searchParams,
+}: {
+  params: { slug: string };
+  searchParams: { type?: string };
+}) {
+  if (!isCategory(params.slug)) notFound();
+  const label = CATEGORIES.find((c) => c.slug === params.slug)!.label;
+  const all = (await getProductsByCategory(params.slug)).filter((p) => p.image);
+  const types = Array.from(
+    new Set(all.map((p) => p.type?.toLowerCase()).filter(Boolean) as string[])
+  ).sort();
+  const type = searchParams.type?.toLowerCase();
+  const products = type ? all.filter((p) => p.type?.toLowerCase() === type) : all;
+  const base = `/category/${params.slug}`;
+
   return (
     <>
-      <div className="grid lg:grid-cols-[repeat(4,auto)] md:grid-cols-[repeat(3,auto)] sm:grid-cols[repeat(1,auto)] justify-center gap-x-10 mt-4 py-10 flex-wrap">
-        {loader ? (
-          <MyLoader size="w-40 h-20" />
-        ) : data.length > 0 ? (
-          data.map((product: product) => (
-            <Link key={product.id} href={`/allProducts/${product.id}`}>
-              <ProductCard
-                width={300}
-                height={300}
-                sourcePic={product.image}
-                ProductName={product.name}
-                type={product.type}
-                Price={product.price}
-                item={product}
-              />
-            </Link>
-          ))
-        ) : (
-          <h1>No Products found</h1>
-        )}
-      </div>
+      <PageHeader
+        title={`${label}${type ? ` · ${type}` : ""}`}
+        subtitle={`${products.length} item${products.length === 1 ? "" : "s"}`}
+        chips={[
+          { label: "All", href: base, active: !type },
+          ...types.map((t) => ({
+            label: t,
+            href: `${base}?type=${encodeURIComponent(t)}`,
+            active: type === t,
+          })),
+        ]}
+      />
+      <ProductGrid products={products} emptyText="No products found in this category yet." />
     </>
   );
-}
-function fetchData() {
-  throw new Error("Function not implemented.");
 }

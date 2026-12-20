@@ -1,7 +1,6 @@
 import { ShoppingCart } from "lucide-react";
-import { Button } from "../ui/button";
-import { Badge } from "../ui/badge";
 import Image from "next/image";
+import Link from "next/link";
 import ProductList from "@/app/views/ProductList";
 import ProductCorousel from "@/app/views/ProductCorousel";
 import SectionTwo from "./HeroSection2";
@@ -10,68 +9,49 @@ import Newslatter from "./Newsletter";
 const Hero = () => {
   return (
     <>
-      <div className="flex md:px-28 py-14 flex-col  lg:flex-row gap-y-2">
-        <div className="basis-1/3">
-          <Badge className="py-3 px-6 rounded-lg bg-blue-200 text-blue-700 text-lg font-bold">
-            Sale 70%
-          </Badge>
-          <h1 className=" pt-8 scroll-m-20 text-5xl font-extrabold tracking-tight lg:text-6xl">
-            An Industrial Take on Streetwear
+      <section className="grid items-center gap-10 py-10 lg:grid-cols-2 lg:py-16">
+        <div>
+          <span className="inline-block rounded-full bg-blue-100 px-4 py-1.5 text-sm font-bold text-blue-700">
+            Sale up to 70%
+          </span>
+          <h1 className="mt-6 text-4xl font-extrabold tracking-tight text-gray-900 sm:text-5xl lg:text-6xl">
+            An industrial take on streetwear
           </h1>
-          <p className="leading-7 text-2xl [&:not(:first-child)]:mt-6">
-            Anyone can beat you but no one can beat your outfit as long as you
+          <p className="mt-5 max-w-lg text-lg leading-7 text-gray-600">
+            Anyone can beat you, but no one can beat your outfit as long as you
             wear Dine outfits.
           </p>
-
-          <Button className="p-3 py-6 mt-8 text-lg">
-            <ShoppingCart className="mr-2 h-5 w-5" /> Start Shopping
-          </Button>
-
-          <div className="flex mt-8">
-            <div className=" mr-4">
-              <Image
-                src={"/Featured1.webp"}
-                alt="Featured1 Logo"
-                width={110}
-                height={110}
-              />
-            </div>
-            <div className=" mr-4">
-              <Image
-                src={"/Featured2.webp"}
-                alt="Featured2 Logo"
-                width={110}
-                height={110}
-              />
-            </div>
-            <div className=" mr-4">
-              <Image
-                src={"/Featured3.webp"}
-                alt="Featured3 Logo"
-                width={110}
-                height={110}
-              />
-            </div>
-            <div className=" mr-4">
-              <Image
-                src={"/Featured4.webp"}
-                alt="Featured4 Logo"
-                width={110}
-                height={110}
-              />
-            </div>
-          </div>
+          <Link
+            href="/allProducts"
+            className="mt-8 inline-flex items-center rounded-full bg-gray-900 px-7 py-3 text-base font-medium text-white transition hover:bg-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2"
+          >
+            <ShoppingCart className="mr-2 h-5 w-5" aria-hidden="true" /> Start shopping
+          </Link>
+          <ul className="mt-8 flex gap-3" aria-label="Featured brands">
+            {[1, 2, 3, 4].map((n) => (
+              <li key={n}>
+                <Image
+                  src={`/Featured${n}.webp`}
+                  alt={`Featured brand ${n}`}
+                  width={90}
+                  height={90}
+                  className="h-auto w-16 sm:w-20"
+                />
+              </li>
+            ))}
+          </ul>
         </div>
-        <div className="md:flex-1 md:ml-56 mt-10">
+        <div className="mx-auto w-full max-w-xl">
           <Image
-            className="bg-pink-100 rounded-full"
-            src={"/header.webp"}
-            alt="Hero Logo"
+            className="rounded-full bg-pink-100"
+            src="/header.webp"
+            alt="Model wearing the new Dine Market collection"
             width={900}
             height={900}
+            priority
           />
         </div>
-      </div>
+      </section>
       <ProductCorousel />
       <ProductList />
       <SectionTwo />

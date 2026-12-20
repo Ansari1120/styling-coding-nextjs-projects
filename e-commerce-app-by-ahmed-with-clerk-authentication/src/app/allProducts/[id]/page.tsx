@@ -1,99 +1,129 @@
-"use client";
-import MyLoader from "@/app/views/loader";
+import type { Metadata } from "next";
+import Image from "next/image";
+import Link from "next/link";
+import { notFound } from "next/navigation";
 import AddToCart from "@/components/sections/AddToCart";
 import Quantity from "@/components/sections/Quantity";
 import Sizes from "@/components/sections/Sizes";
-import { client } from "@/lib/sanityClient";
-import { product } from "@/lib/types";
-import { useEffect, useState } from "react";
+import { SITE_NAME, SITE_URL, getProductById, hasSale } from "@/lib/seo";
 
-const getProductData = async () => {
-  const res = await client.fetch(`*[_type == 'product']{
-    name,
-    'image': image.asset->url,
-    price,
-    category -> {
-      name
+export const revalidate = 60;
+
+export async function generateMetadata({
+  params,
+}: {
+  params: { id: string };
+}): Promise<Metadata> {
+  const p = await getProductById(params.id);
+  if (!p) return { title: "Product not found" };
+  const desc =
+    p.description ||
+    `${p.name} — ${p.type ?? "clothing"} for ${p.category?.name ?? "everyone"} at ${SITE_NAME}. $${p.price}.`;
+  return {
+    title: p.name,
+    description: desc,
+    alternates: { canonical: `/allProducts/${p.id}` },
+    openGraph: {
+      title: `${p.name} | ${SITE_NAME}`,
+      description: desc,
+      url: `/allProducts/${p.id}`,
+      type: "website",
+      images: p.image ? [{ url: p.image, alt: p.name }] : undefined,
     },
-    id,
-    type,
-  }`);
-  return res;
-};
+    twitter: {
+      card: "summary_large_image",
+      title: p.name,
+      description: desc,
+      images: p.image ? [p.image] : undefined,
+    },
+  };
+}
 
-const getProductsByid = async (id: string | number) => {
-  const required = await getProductData();
-  return required.filter((product: product) => product.id === id);
-};
+export default async function Page({ params }: { params: { id: string } }) {
+  const product = await getProductById(params.id);
+  if (!product) notFound();
+  const onSale = hasSale(product);
+  const price = onSale ? product.salePrice! : product.price;
 
-export default function Page({ params }: { params: { id: string } }) {
-  const [loader, setLoader] = useState(true);
-  const [data, setData] = useState([]);
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const result = await getProductsByid(params.id);
-        setLoader(false);
-        setData(result);
-      } catch (error) {
-        console.log(error);
-        setLoader(false);
-      }
-    };
-    fetchData();
-  }, []);
-  console.log(data);
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.name,
+    image: product.image ? [product.image] : undefined,
+    description: product.description || `${product.name} by ${SITE_NAME}`,
+    sku: product.id,
+    category: product.type,
+    brand: { "@type": "Brand", name: SITE_NAME },
+    offers: {
+      "@type": "Offer",
+      url: `${SITE_URL}/allProducts/${product.id}`,
+      priceCurrency: "USD",
+      price,
+      availability: "https://schema.org/InStock",
+    },
+  };
 
-  useEffect(() => {
-    let reloadCount = Number(localStorage.getItem("reloadCount")) || 0;
-    localStorage.setItem("reloadCount", String((reloadCount = 1)));
-  }, []);
   return (
-    <>
-      <div className="my-10">
-        {loader ? (
-          <MyLoader size="w-40 h-20" />
-        ) : (
-          data.map((product: product) => (
-            <div key={product.id} className="flex flex-col lg:flex-row justify-center">
-              <div className="basis-1/2">
-                <img
-                  className="hover:scale-125 object-cover object-top"
-                  src={product.image as any}
-                  alt={product.name}
-                  width={600}
-                  height={600}
-                />
-              </div>
-              <div>
-                <h1 className="mt-7 text-black font-bold text-3xl lg:text-5xl font-sans">
-                  {product.name}
-                </h1>
-                <p className="text-black opacity-50 font-semibold text-md lg:text-xl capitalize">
-                  {product.type}
-                </p>
-                <div>
-                  <h1 className="mt-6 text-md font-semibold ">SELECT SIZE</h1>
-                  <Sizes />
-                </div>
-                <div className="flex items-center mt-6 gap-x-3">
-                  <h3 className="text-[20px] font-semibold">Quantity:</h3>
-                  <Quantity productId={product.id} />
-                </div>
-
-                <div className="flex flex-wrap">
-                  <div className="mr-7">
-                    <AddToCart item={product} />
-                  </div>
-                  <div className=" font-bold text-black text-3xl mt-5">
-                    $ {product.price}
-                  </div>
-                </div>
-              </div>
-            </div>
-          ))
+    <div className="py-8 lg:py-12">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
+      <nav aria-label="Breadcrumb" className="mb-6 text-sm text-gray-500">
+        <Link href="/" className="hover:underline">Home</Link>
+        {" / "}
+        <Link href="/allProducts" className="hover:underline">Products</Link>
+        {product.category?.name && (
+          <>
+            {" / "}
+            <Link href={`/category/${product.category.name}`} className="capitalize hover:underline">
+              {product.category.name}
+            </Link>
+          </>
         )}
+      </nav>
+      <div className="grid gap-10 lg:grid-cols-2">
+        <div className="relative aspect-[4/5] overflow-hidden rounded-2xl bg-gray-100">
+          {product.image && (
+            <Image
+              src={product.image}
+              alt={product.name}
+              fill
+              priority
+              sizes="(min-width:1024px) 50vw, 100vw"
+              className="object-cover object-top"
+            />
+          )}
+        </div>
+        <div className="lg:py-4">
+          <h1 className="text-3xl font-extrabold tracking-tight text-gray-900 lg:text-5xl">
+            {product.name}
+          </h1>
+          <p className="mt-2 text-lg capitalize text-gray-500">{product.type}</p>
+          <p className="mt-4 text-3xl font-bold text-gray-900">
+            ${price}
+            {onSale && (
+              <span className="ml-3 text-lg font-medium text-gray-400 line-through">
+                ${product.price}
+              </span>
+            )}
+          </p>
+          {product.description && (
+            <p className="mt-4 max-w-prose text-gray-600">{product.description}</p>
+          )}
+          <div className="mt-8">
+            <h2 className="text-sm font-semibold uppercase tracking-wide">Select size</h2>
+            <Sizes />
+          </div>
+          <div className="mt-6 flex items-center gap-x-3">
+            <h2 className="text-lg font-semibold">Quantity:</h2>
+            <Quantity productId={product.id} />
+          </div>
+          <div className="mt-2">
+            <AddToCart item={product} />
+          </div>
+        </div>
       </div>
-    </>
+    </div>
   );
 }
