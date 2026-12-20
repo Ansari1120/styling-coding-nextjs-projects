@@ -91,6 +91,7 @@ const AiAssist: React.FC<AiAssistProps> = ({
   const seoDesc: string =
     result?.metaDescription ||
     result?.description ||
+    result?.result?.metaDescription ||
     result?.result?.description ||
     "";
   const tags: string[] = (result?.tags || result?.result?.tags || []).filter(
