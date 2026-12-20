@@ -5,9 +5,10 @@ import axios from "axios";
 import { useRouter } from "next/navigation";
 import { Toaster, toast } from "react-hot-toast";
 import ImageUpload from "./ImageUpload";
+import AiAssist from "./AiAssist";
+import { Plus } from "lucide-react";
 import ReactQuill from "react-quill"; // Import the react-quill library
 import "react-quill/dist/quill.snow.css";
-import "./page.module.css";
 interface userType {
   title?: string;
   imageSrc?: string;
@@ -20,7 +21,6 @@ interface userType {
 const AddPost = (props: userType) => {
   const { session } = props;
   const router = useRouter();
-  const maxHeight = window.innerHeight * 0.8; // Set a maximum height (80% of screen height)
   const [openModal, setOpenModal] = useState<any>(false);
   const [userInput, setUserInput] = useState<userType>({
     title: "",
@@ -48,13 +48,10 @@ const AddPost = (props: userType) => {
     };
     axios
       .post(`http://localhost:3000/api/post`, updateBlog)
-      .then((res) => {
-        console.log(res);
+      .then(() => {
         toast.success("Blog Post Added Sucessfully ");
       })
-      .catch((err) => {
-        console.log(err);
-      })
+      .catch(() => {})
       .finally(() => {
         setUserInput({
           title: "",
@@ -74,49 +71,61 @@ const AddPost = (props: userType) => {
 
   return (
     <div>
-      <Toaster />
+      <Toaster position="top-right" />
       <button
+        type="button"
         onClick={() => setOpenModal(true)}
-        className="bg-blue-500 text-white p-3 cursor-pointer rounded-md"
+        className="btn btn-primary"
       >
-        Add New Blog
+        <Plus size={16} aria-hidden />
+        New post
       </button>
       <Modal openModal={openModal} setOpenModal={setOpenModal}>
         <form className="w-full" onSubmit={handleSubmit}>
-          <button
-            type="submit"
-            className="bg-blue-700 text-white px-5 py-2 rounded-md float-right"
-          >
-            Submit
-          </button>
-          <h1 className="text-2xl pb-3 ">Add New Post</h1>
-          <div>
-            <ImageUpload
-              value={userInput.imageSrc || ""}
-              onChange={(value) => setCustomValue("imageSrc", value)}
-            />
-          </div>
+          <h2 className="pb-4 pr-10 text-lg font-semibold">New post</h2>
+          <ImageUpload
+            value={userInput.imageSrc || ""}
+            onChange={(value) => setCustomValue("imageSrc", value)}
+          />
+          <label htmlFor="post-title" className="label">
+            Title
+          </label>
           <input
+            id="post-title"
             type="text"
             placeholder="title"
             name="Title"
-            className="w-full p-2 mb-2 rounded-md"
+            className="input mb-4"
             value={userInput.title || ""}
             onChange={(e) => {
               setUserInput({ ...userInput, title: e.target.value });
             }}
           />
-        </form>
-        <div
-          className="overflow-y-auto overflow-x-auto w-full"
-          style={{ maxHeight: `${maxHeight}px` }}
-        >
-          <ReactQuill
-            className="bg-white mb-2 rounded-md"
-            value={userInput.description || ""}
-            onChange={handleEditorChange}
+          <AiAssist
+            title={userInput.title || ""}
+            contentHtml={userInput.description || ""}
+            onApplyTitle={(s) => setUserInput((p) => ({ ...p, title: s }))}
           />
-        </div>
+          <span className="label">Content</span>
+          <div className="quill-wrap mb-5">
+            <ReactQuill
+              value={userInput.description || ""}
+              onChange={handleEditorChange}
+            />
+          </div>
+          <div className="flex justify-end gap-2 border-t pt-4">
+            <button
+              type="button"
+              onClick={() => setOpenModal(false)}
+              className="btn btn-secondary"
+            >
+              Cancel
+            </button>
+            <button type="submit" className="btn btn-primary">
+              Publish
+            </button>
+          </div>
+        </form>
       </Modal>
     </div>
   );

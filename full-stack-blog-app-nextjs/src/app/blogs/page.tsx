@@ -12,7 +12,6 @@ async function getPosts() {
     const response = await axios.get(`${BASE_URL}/api/post`);
     return response.data;
   } catch (error) {
-    console.log(error);
     return []; // Return an empty array or handle the error case accordingly
   }
 }
@@ -30,21 +29,59 @@ const page = async () => {
   }
   const inputString: any = session?.user?.email;
 
-  if (containsAdmin(inputString)) {
-    console.log("The input string contains the word 'admin'.");
-  } else {
+  if (!containsAdmin(inputString)) {
     redirect("/");
   }
+  const posts: any[] = Array.isArray(data) ? data : [];
+  const totalLikes = posts.reduce((n, p) => n + (p?.blogLikes ?? 0), 0);
+  const latest = posts
+    .map((p) => (p?.createdAt ? new Date(p.createdAt).getTime() : 0))
+    .reduce((a, b) => Math.max(a, b), 0);
+  const stats = [
+    { label: "Total posts", value: posts.length },
+    { label: "Total likes", value: totalLikes },
+    {
+      label: "Last published",
+      value: latest
+        ? new Date(latest).toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+          })
+        : "—",
+    },
+  ];
   return (
-    <div className="mt-10 absolute lg:left-[92px]">
-      <div className="my-5 flex flex-col gap-4">
-        <h1 className="text-3xl font-bold border-l-8 border-white pl-4">
-          My Custom Crud Apis Post Page
-        </h1>
-        <AddPost session = {session} />
-        <PostsList posts={data} session={session} />
+    <main className="page">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="page-title">Dashboard</h1>
+          <p className="page-subtitle">
+            Manage your posts. Welcome back
+            {session?.user?.name ? `, ${session.user.name}` : ""}.
+          </p>
+        </div>
+        <AddPost session={session} />
       </div>
-    </div>
+
+      <section aria-label="Summary" className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {stats.map((s) => (
+          <div key={s.label} className="surface p-4">
+            <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+              {s.label}
+            </p>
+            <p className="mt-1 text-2xl font-semibold tabular-nums">{s.value}</p>
+          </div>
+        ))}
+      </section>
+
+      <section aria-labelledby="posts-heading" className="mt-8">
+        <h2 id="posts-heading" className="mb-3 text-base font-semibold">
+          All posts
+        </h2>
+        <PostsList posts={posts} session={session} />
+      </section>
+    </main>
   );
 };
 

@@ -1,9 +1,14 @@
-import React from 'react'
+import React from "react";
 
 const page = () => {
   return (
-    <div>about</div>
-  )
-}
+    <main className="page-narrow">
+      <h1 className="page-title">About Blogista</h1>
+      <p className="page-subtitle">
+        A fast, focused blogging space for ideas worth reading.
+      </p>
+    </main>
+  );
+};
 
-export default page
+export default page;

@@ -4,7 +4,6 @@ import PublicList from "../components/PublicPostList";
 import axios from "axios";
 import { PaginationBar } from "../components/paginationBar";
 import { redirect } from "next/navigation";
-import Loader from "@/lib/loader";
 import { useSession } from "next-auth/react";
 import { ChevronUp } from "lucide-react";
 import { ChevronDown } from "lucide-react";
@@ -14,10 +13,8 @@ async function getPosts(page?: number, order?: string) {
     const response = await axios.get(
       `/api/post/pagination/${page}?order=${order}`
     );
-    console.log("API Response:", response.data);
     return response.data;
-  } catch (error) {
-    console.error("API Error:", error);
+  } catch {
     return { data: [] }; // Return an object with a 'data' property
   }
 }
@@ -60,7 +57,6 @@ const PublicBlogs = () => {
   useEffect(() => {
     const fetchData = async () => {
       const data = await getPosts(currentPage, currentOrder);
-      console.log("Fetched Data:", data);
       setPosts(data);
     };
 
@@ -82,67 +78,95 @@ const PublicBlogs = () => {
   }
 
   return (
-    <div className="flex justify-center my-5 items-center flex-col gap-4 lg:mr-28 mr-10">
-      <div className="absolute lg:bottom-[500px] bottom-[338px] lg:right-20 right-5 float-right ">
-        <button
-          id="dropdownDefaultButton"
-          data-dropdown-toggle="dropdown"
-          className="text-white bg-blue-700 hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300 font-medium rounded-lg text-sm px-5 py-2.5 text-center inline-flex items-center dark:bg-blue-600 dark:hover:bg-blue-700 dark:focus:ring-blue-800 "
-          type="button"
-          onClick={() => {
-            setDropDown((prev) => !prev);
-          }}
-        >
-          Sort By
-          {dropDown ? (
-            <ChevronDown size={20} className="ml-2" />
-          ) : (
-            <ChevronUp size={20} className="ml-2" />
-          )}
-        </button>
-        {dropDown && (
-          <div
-            ref={dropdownRef}
-            id="dropdown"
-            className="bg-white divide-y divide-gray-100 rounded-lg shadow w-28 dark:bg-gray-700 absolute"
+    <main className="page">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="page-title">Latest from the blog</h1>
+          <p className="page-subtitle">
+            Stories, notes and ideas from our writers.
+          </p>
+        </div>
+        <div className="relative" ref={dropdownRef}>
+          <button
+            id="dropdownDefaultButton"
+            data-dropdown-toggle="dropdown"
+            className="btn btn-secondary"
+            type="button"
+            aria-haspopup="menu"
+            aria-expanded={dropDown}
+            aria-controls="dropdown"
+            onClick={() => {
+              setDropDown((prev) => !prev);
+            }}
           >
-            <ul
-              className="py-2 text-sm text-gray-700 dark:text-gray-200"
-              aria-labelledby="dropdownDefaultButton"
+            Sort: {currentOrder === "asc" ? "A–Z" : "Z–A"}
+            {dropDown ? (
+              <ChevronUp size={16} aria-hidden />
+            ) : (
+              <ChevronDown size={16} aria-hidden />
+            )}
+          </button>
+          {dropDown && (
+            <div
+              id="dropdown"
+              className="absolute right-0 z-20 mt-2 w-36 overflow-hidden rounded-xl border bg-popover py-1 shadow-lg"
             >
-              <li>
-                <button
-                  onClick={() => handleSort("asc")}
-                  className="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white"
-                >
-                  A-To-Z
-                </button>
-              </li>
-              <li>
-                <button
-                  onClick={() => handleSort("desc")}
-                  className="block px-4 py-2 hover:bg-gray-100 dark:hover:bg-gray-600 dark:hover:text-white"
-                >
-                  Z-To-A
-                </button>
-              </li>
-            </ul>
+              <ul
+                className="text-sm"
+                aria-labelledby="dropdownDefaultButton"
+              >
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => handleSort("asc")}
+                    className="block w-full px-4 py-2 text-left hover:bg-muted"
+                  >
+                    A-To-Z
+                  </button>
+                </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => handleSort("desc")}
+                    className="block w-full px-4 py-2 text-left hover:bg-muted"
+                  >
+                    Z-To-A
+                  </button>
+                </li>
+              </ul>
+            </div>
+          )}
+        </div>
+      </div>
+
+      <div className="mt-6">
+        {posts.data.length > 0 ? (
+          <PublicList posts={posts.data} />
+        ) : (
+          <div
+            className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"
+            role="status"
+            aria-label="Loading posts"
+          >
+            {[0, 1, 2].map((i) => (
+              <div key={i} className="surface overflow-hidden">
+                <div className="skeleton aspect-[16/9] w-full rounded-none" />
+                <div className="space-y-2 p-4">
+                  <div className="skeleton h-5 w-3/4" />
+                  <div className="skeleton h-4 w-full" />
+                  <div className="skeleton h-4 w-2/3" />
+                </div>
+              </div>
+            ))}
           </div>
         )}
       </div>
-      <div className="my-5 flex flex-col gap-4 ml-10 justify-between w-screen">
-        <h1 className="lg:text-3xl text-2xl lg:font-bold font-semibold lg:border-l-8 border-l-4 border-black text-black lg:pl-4 pl-2 lg:ml-24 ml-2">
-          Our Blogs
-        </h1>
-
-        {posts.data.length > 0 ? <PublicList posts={posts.data} /> : <Loader />}
-        <PaginationBar
-          posts={posts.totalPages}
-          page={posts.page}
-          pageNumb={handleDataReceived}
-        />
-      </div>
-    </div>
+      <PaginationBar
+        posts={posts.totalPages}
+        page={posts.page}
+        pageNumb={handleDataReceived}
+      />
+    </main>
   );
 };
 

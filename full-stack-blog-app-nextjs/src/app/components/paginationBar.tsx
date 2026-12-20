@@ -2,7 +2,6 @@
 import React, { useState } from "react";
 import { ChevronRight } from "lucide-react";
 import { ChevronLeft } from "lucide-react";
-import Image from "next/image";
 
 interface propTypes {
   posts: any;
@@ -20,14 +19,18 @@ export const PaginationBar: React.FC<propTypes> = ({
 
   const highlight = (number: number, e: any) => {
     e.stopPropagation();
-    console.log(number);
     pageNumb(number);
   };
 
   return (
-    <li className="mt-8 flex py-19 gap-3 justify-center items-center text-lg font-semibold text-black dark:text-white">
-      <ChevronLeft
-        className="cursor-pointer hover:animate-ping"
+    <nav
+      aria-label="Pagination"
+      className="mt-10 flex items-center justify-center gap-1.5"
+    >
+      <button
+        type="button"
+        aria-label="Previous pages"
+        className="btn-icon"
         onClick={(e) => {
           if (sliceStart >= 1 && sliceEnd >= 4) {
             e.stopPropagation();
@@ -35,22 +38,32 @@ export const PaginationBar: React.FC<propTypes> = ({
             setSliceEnd((prev: number) => prev - 1);
           }
         }}
-      />
+      >
+        <ChevronLeft size={18} aria-hidden />
+      </button>
       {numbersArray.slice(sliceStart, sliceEnd).map((number) => {
+        const active = page === number;
         return (
-          <div
+          <button
             key={number}
+            type="button"
             onClick={(e) => highlight(number, e)}
-            className={`${
-              page === number ? "bg-gray-400 rounded-md" : ""
-            } py-2 px-4 cursor-pointer transition-all`}
+            aria-current={active ? "page" : undefined}
+            aria-label={`Page ${number}`}
+            className={`h-9 min-w-[2.25rem] rounded-lg px-3 text-sm font-medium transition-colors ${
+              active
+                ? "bg-primary text-primary-foreground shadow-sm"
+                : "border bg-card text-foreground hover:bg-muted"
+            }`}
           >
             {number}
-          </div>
+          </button>
         );
       })}
-      <ChevronRight
-        className="cursor-pointer hover:animate-ping"
+      <button
+        type="button"
+        aria-label="Next pages"
+        className="btn-icon"
         onClick={(e) => {
           if (sliceEnd <= posts && sliceStart <= posts) {
             e.stopPropagation();
@@ -58,7 +71,9 @@ export const PaginationBar: React.FC<propTypes> = ({
             setSliceEnd((prev: number) => prev + 1);
           }
         }}
-      />
-    </li>
+      >
+        <ChevronRight size={18} aria-hidden />
+      </button>
+    </nav>
   );
 };
