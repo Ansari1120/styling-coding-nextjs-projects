@@ -1,72 +1,58 @@
-"use client";
-import ProductCard from "@/components/sections/ProductCard";
-import { client } from "@/lib/sanityClient";
-import { product } from "@/lib/types";
-import Link from "next/link";
-import { useEffect, useState } from "react";
-import MyLoader from "../views/loader";
+import type { Metadata } from "next";
+import ProductGrid from "@/components/sections/ProductGrid";
+import PageHeader from "@/components/sections/PageHeader";
+import { getAllProducts, hasSale } from "@/lib/seo";
 
-const getProductData = async () => {
-  const res = await client.fetch(`*[_type == 'product']{
-    name,
-    'image': image.asset->url,
-    price,
-    category -> {
-      name
-    },
-    id,
-    type,
-  }`);
-  return res;
-};
+export const revalidate = 60;
 
-const AllProducts = () => {
-  const [loading, setloading] = useState(true);
-  const [data, setData] = useState([]);
-  useEffect(() => {
-    const fetchData = async () => {
-      setloading(true); // Set isLoading to true before fetching data
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: { type?: string; sale?: string };
+}): Promise<Metadata> {
+  const filtered = Boolean(searchParams.type || searchParams.sale);
+  return {
+    title: searchParams.sale ? "Sale" : "All Products",
+    description:
+      "Browse the full Dine Market collection of everyday essentials for men, women and kids.",
+    alternates: { canonical: "/allProducts" },
+    robots: filtered ? { index: false, follow: true } : undefined,
+  };
+}
 
-      try {
-        const result = await getProductData();
-        const restoredData = result.filter(
-          (data: any) => data && data.image !== null
-        );
-        console.log(restoredData);
-        setData(restoredData);
-        setloading(false);
-      } catch (error) {
-        console.error("Error fetching data:", error);
-        setloading(false);
-      }
-    };
-
-    fetchData();
-  }, []);
+export default async function AllProducts({
+  searchParams,
+}: {
+  searchParams: { type?: string; sale?: string };
+}) {
+  const all = (await getAllProducts()).filter((p) => p.image);
+  const types = Array.from(
+    new Set(all.map((p) => p.type?.toLowerCase()).filter(Boolean) as string[])
+  ).sort();
+  const type = searchParams.type?.toLowerCase();
+  const sale = Boolean(searchParams.sale);
+  let products = all;
+  if (type) products = products.filter((p) => p.type?.toLowerCase() === type);
+  if (sale) products = products.filter(hasSale);
 
   return (
     <>
-      <div className="grid lg:grid-cols-[repeat(4,auto)] md:grid-cols-[repeat(3,auto)] sm:grid-cols[repeat(1,auto)] justify-center gap-x-10  mt-4 py-10 flex-wrap">
-        {loading ? (
-          <MyLoader size="w-40 h-40" />
-        ) : (
-          data.map((product: product) => (
-            <Link key={product.id} href={`/allProducts/${product.id}`}>
-              <ProductCard
-                width={200}
-                height={200}
-                sourcePic={product.image}
-                ProductName={product.name}
-                type={product.type}
-                Price={product.price}
-                item={product}
-              />
-            </Link>
-          ))
-        )}
-      </div>
+      <PageHeader
+        title={sale ? "Sale" : type ? `All ${type}` : "All Products"}
+        subtitle={`${products.length} item${products.length === 1 ? "" : "s"}`}
+        chips={[
+          { label: "All", href: "/allProducts", active: !type && !sale },
+          ...types.map((t) => ({
+            label: t,
+            href: `/allProducts?type=${encodeURIComponent(t)}`,
+            active: type === t,
+          })),
+        ]}
+      />
+      <ProductGrid
+        products={products}
+        emptyText={sale ? "No sale items right now — check back soon." : "No products found."}
+      />
     </>
   );
-};
-
-export default AllProducts;
+}

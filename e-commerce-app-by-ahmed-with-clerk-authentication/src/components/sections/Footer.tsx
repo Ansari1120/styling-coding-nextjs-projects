@@ -1,115 +1,93 @@
-"use client";
-import Image, { StaticImageData } from "next/image";
+import Image from "next/image";
 import Link from "next/link";
-import React from "react";
-import { Minus } from "lucide-react";
-import { Twitter } from "lucide-react";
-import { Facebook } from "lucide-react";
-import { Linkedin } from "lucide-react";
-import { Copyright } from "lucide-react";
+import { Facebook, Instagram, Twitter } from "lucide-react";
 import Logo from "../../../public/Logo.webp";
+
+const cols = [
+  {
+    title: "Shop",
+    links: [
+      { label: "Men", href: "/category/male" },
+      { label: "Women", href: "/category/female" },
+      { label: "Kids", href: "/category/kids" },
+      { label: "All Products", href: "/allProducts" },
+    ],
+  },
+  {
+    title: "Account",
+    links: [
+      { label: "Shopping cart", href: "/userCart" },
+      { label: "Sign in", href: "/sign-in" },
+      { label: "Create account", href: "/sign-up" },
+    ],
+  },
+  {
+    title: "Company",
+    links: [
+      { label: "Why Dine Market", href: "/#why-us" },
+      { label: "Newsletter", href: "/#newsletter" },
+    ],
+  },
+];
+
+const socials = [
+  { label: "Twitter", Icon: Twitter },
+  { label: "Facebook", Icon: Facebook },
+  { label: "Instagram", Icon: Instagram },
+];
 
 export default function Footer() {
   return (
-    <div className="w-full">
-      <div className="w-full text-gray-500 md:flex flex-row grid grid-cols-1 mb-6">
-        <div className="basis-1/4 mx-10 p-10">
-          <Image
-            className="my-8"
-            src={Logo}
-            alt={"EcommerceLogo"}
-            width={200}
-            height={200}
-          />
-          <h1 className="text-lg font-semibold ">
-            Small, artisan label that offers a thoughtfully curated collection
-            of high quality everyday essentials made.
-          </h1>
-
-          <div className="flex flex-row pt-6 space-x-2">
-            <Link href={"#"} className="bg-slate-300 rounded-md p-1">
-              <Twitter />
-            </Link>
-            <Link href={"#"} className="bg-slate-300 rounded-md p-1">
-              <Facebook />
-            </Link>
-            <Link href={"#"} className="bg-slate-300 rounded-md p-1">
-              <Linkedin />
-            </Link>
+    <footer className="mt-20 border-t border-gray-200 bg-gray-50">
+      <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.5fr_repeat(3,1fr)] lg:px-8">
+        <div>
+          <Image src={Logo} alt="Dine Market" width={140} height={40} className="h-9 w-auto" />
+          <p className="mt-4 max-w-xs text-sm leading-6 text-gray-600">
+            A small label offering a thoughtfully curated collection of high
+            quality everyday essentials.
+          </p>
+          <div className="mt-5 flex gap-2">
+            {socials.map(({ label, Icon }) => (
+              <a
+                key={label}
+                href="#"
+                aria-label={label}
+                className="rounded-full bg-gray-200 p-2 text-gray-700 transition hover:bg-gray-900 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900"
+              >
+                <Icon className="h-4 w-4" aria-hidden="true" />
+              </a>
+            ))}
           </div>
         </div>
-        <div className="basis-1/4 ml-11 lg:my-8 p-10 text-lg">
-          <h1 className="text-3xl font-semibold pb-10 text-black">Company</h1>
-          <ul>
-            <li className="pb-2">
-              <Link href={"/"}>About</Link>
-            </li>
-
-            <li className="pb-2">
-              <Link href={"/"}>Terms of Use</Link>
-            </li>
-            <li className="pb-2">
-              <Link href={"/"}>Privacy Policy</Link>
-            </li>
-            <li className="pb-2">
-              <Link href={"/"}>Contact Us</Link>
-            </li>
-          </ul>
-        </div>
-        <div className="basis-1/4 ml-11 lg:my-8 p-10 text-lg">
-          <h1 className="text-3xl font-semibold pb-10 text-black">Support</h1>
-          <ul>
-            <li className="pb-2">
-              <Link href={"/"}>Supoort Carrier</Link>
-            </li>
-
-            <li className="pb-2">
-              <Link href={"/"}>24 Hourse of Service</Link>
-            </li>
-            <li className="pb-2">
-              <Link href={"/"}>Quick Chat</Link>
-            </li>
-          </ul>
-        </div>
-        <div className="basis-1/4 ml-11 lg:my-8 p-10 text-lg">
-          <h1 className="text-3xl font-semibold pb-10 text-black">Contact</h1>
-          <ul>
-            <li className="pb-2">
-              <Link href={"/"}>WhatsApp</Link>
-            </li>
-            <li className="pb-2">
-              <Link href={"/"}>Support 24 Hours</Link>
-            </li>
-          </ul>
+        {cols.map((c) => (
+          <nav key={c.title} aria-label={c.title}>
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-gray-900">
+              {c.title}
+            </h2>
+            <ul className="mt-4 space-y-2">
+              {c.links.map((l) => (
+                <li key={l.href}>
+                  <Link
+                    href={l.href}
+                    className="text-sm text-gray-600 hover:text-gray-900 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900"
+                  >
+                    {l.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        ))}
+      </div>
+      <div className="border-t border-gray-200">
+        <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-5 text-xs text-gray-500 sm:px-6 md:flex-row md:justify-between lg:px-8">
+          <p>© {new Date().getFullYear()} Dine Market. All rights reserved.</p>
+          <p>
+            Designed &amp; built by{" "}
+            <span className="font-semibold text-gray-800">Ahmed Ali Ansari</span>
+          </p>
         </div>
       </div>
-      <div className="flex flex-col lg:flex-row justify-items-center border-t-2 p-4 border-black justify-evenly text-lg text-gray-500  pl-[4px] pb-[40px] gap-4 lg:pl-[26px] ">
-        <div className="basis-1/4 text-center lg:block flex justify-center">
-          <h1>
-            Copyright{" "}
-            <span className="mr-1 inline-block align-top">
-              <Copyright className="h-4 w-4" />
-            </span>
-            2023 Dine Market(AHMED)
-          </h1>
-        </div>
-        <div className="basis-1/4 text-center lg:block">
-          <h1>
-            Designed by{" "}
-            <span className="text-black font-bold">
-              Ahmed Ali Ansari (PIAIC171908)
-            </span>
-          </h1>
-        </div>
-        <div className="basis-1/4 text-center lg:block">
-          <h1>
-            Code by{" "}
-            <span className="text-black font-bold">
-              Ahmed Ali Ansari (PIAIC171908)
-            </span>
-          </h1>
-        </div>
-      </div>
-    </div>
+    </footer>
   );
 }

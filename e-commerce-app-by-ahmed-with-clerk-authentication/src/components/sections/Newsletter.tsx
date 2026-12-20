@@ -1,27 +1,52 @@
-const Newslatter = () => {
+"use client";
+import { useState } from "react";
+
+const Newsletter = () => {
+  const [done, setDone] = useState(false);
   return (
-    <div className="relative text-center space-y-4 min-h-[40vh] md:h-[70vh] lg:min-h-[50rem] flex flex-col justify-center items-center text-gray-800">
-      <h6 className="absolute text-6xl md:text-[9rem] font-bold text-gray-200 text-center mx-auto -z-50 ">
-        Newsletter
-      </h6>
-      <h6 className="text-3xl md:text-4xl font-bold">
-        Subscribe Our Newsletter
-      </h6>
-      <p className="max-w-[16rem] text-lg font-medium">
-        Get the latest information and promo offers directly
+    <section
+      id="newsletter"
+      aria-labelledby="newsletter-title"
+      className="my-16 rounded-3xl bg-gray-900 px-6 py-14 text-center text-white"
+    >
+      <h2 id="newsletter-title" className="text-3xl font-bold md:text-4xl">
+        Subscribe to our newsletter
+      </h2>
+      <p className="mx-auto mt-3 max-w-md text-gray-300">
+        New drops and promo offers, straight to your inbox.
       </p>
-      <div className="flex gap-4 flex-wrap items-center justify-center ">
-        <input
-          type="text"
-          className="border border-gray-600 py-1 px-2 md:px-4 flex flex-grow w-70 lg:w-80"
-          placeholder="Input email address"
-        />
-        <button className="text-white bg-gray-900 border border-gray-500 px-4 py-2">
-          Get Started
-        </button>
-      </div>
-    </div>
+      {done ? (
+        <p role="status" className="mt-6 font-medium text-green-300">
+          Thanks! You&apos;re on the list.
+        </p>
+      ) : (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            setDone(true);
+          }}
+          className="mx-auto mt-6 flex max-w-md flex-col gap-3 sm:flex-row"
+        >
+          <label htmlFor="nl-email" className="sr-only">
+            Email address
+          </label>
+          <input
+            id="nl-email"
+            type="email"
+            required
+            placeholder="you@example.com"
+            className="h-11 flex-1 rounded-full border-0 px-5 text-gray-900 outline-none focus-visible:ring-2 focus-visible:ring-white"
+          />
+          <button
+            type="submit"
+            className="h-11 rounded-full bg-white px-6 font-semibold text-gray-900 transition hover:bg-gray-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-gray-900"
+          >
+            Subscribe
+          </button>
+        </form>
+      )}
+    </section>
   );
 };
 
-export default Newslatter;
+export default Newsletter;
