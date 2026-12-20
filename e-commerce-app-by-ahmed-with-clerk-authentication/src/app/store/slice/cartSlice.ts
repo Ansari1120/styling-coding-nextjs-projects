@@ -169,8 +169,8 @@ const cartSlice = createSlice({
       }
     },
 
-    clearCart(state) {
-      state = initialState;
+    clearCart() {
+      return initialState;
     },
   },
 });
