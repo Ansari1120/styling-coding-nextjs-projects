@@ -39,6 +39,7 @@ export const PaginationBar: React.FC<propTypes> = ({
       {numbersArray.slice(sliceStart, sliceEnd).map((number) => {
         return (
           <div
+            key={number}
             onClick={(e) => highlight(number, e)}
             className={`${
               page === number ? "bg-gray-400 rounded-md" : ""

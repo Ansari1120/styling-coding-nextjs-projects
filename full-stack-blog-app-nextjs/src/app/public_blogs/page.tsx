@@ -29,10 +29,6 @@ interface Mytypes {
 const PublicBlogs = () => {
   const { data: session, status } = useSession(); // Use the useSession hook
 
-  if (status === "unauthenticated") {
-    return redirect("/login");
-  }
-
   const [posts, setPosts] = useState<Mytypes>({
     data: [],
     totalPages: null,
@@ -80,6 +76,10 @@ const PublicBlogs = () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, []);
+
+  if (status === "unauthenticated") {
+    return redirect("/login");
+  }
 
   return (
     <div className="flex justify-center my-5 items-center flex-col gap-4 lg:mr-28 mr-10">

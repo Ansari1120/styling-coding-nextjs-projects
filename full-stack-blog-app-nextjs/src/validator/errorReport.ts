@@ -1,5 +1,5 @@
 import { errors } from "@vinejs/vine";
-import { FieldContext, ErrorReporterContract } from "@vinejs/vine/types";
+import type { FieldContext, ErrorReporterContract } from "@vinejs/vine/build/src/types";
 
 export default class JSONAPIErrorReporter implements ErrorReporterContract {
   /**

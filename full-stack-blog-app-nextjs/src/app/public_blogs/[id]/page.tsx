@@ -25,9 +25,6 @@ interface CommentType {
 export default function Page({ params }: { params: { id: string } }) {
   const { data: session, status } = useSession(); // Use the useSession hook
   const router = useRouter();
-  if (status === "unauthenticated") {
-    return redirect("/login");
-  }
   const [blogs, setBlogs] = useState<blogTypes>({
     id: "",
     title: "",
@@ -93,7 +90,10 @@ export default function Page({ params }: { params: { id: string } }) {
     }
     getSingleBlog();
   }, [blogs.comments]);
-  console.log(blogs);
+
+  if (status === "unauthenticated") {
+    return redirect("/login");
+  }
 
   return (
     <>

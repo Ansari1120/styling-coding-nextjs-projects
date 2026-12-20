@@ -25,7 +25,11 @@ const AdminProfileSettings = () => {
   const router = useRouter();
   const searchParams = useSearchParams();
   let data: any = searchParams.get("data");
-  data = JSON.parse(data);
+  try {
+    data = data ? JSON.parse(data) : null;
+  } catch {
+    data = null;
+  }
   console.log("payload", data);
   const [openProfile, setOpenProfile] = useState(false);
   const [openEditSettings, setOpenEditSettings] = useState(false);
