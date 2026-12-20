@@ -5,7 +5,7 @@ import ShoppingAssistant from "@/components/assistant/ShoppingAssistant";
 import Footer from "@/components/sections/Footer";
 import Providers from "@/components/sections/provider";
 import { ClerkProvider } from "@clerk/nextjs";
-import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/seo";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, getNavData } from "@/lib/seo";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -35,11 +35,12 @@ export const metadata: Metadata = {
   themeColor: "#ffffff",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const nav = await getNavData();
   return (
     <ClerkProvider>
       <html lang="en">
@@ -51,7 +52,7 @@ export default function RootLayout({
             Skip to content
           </a>
           <Providers>
-            <Navbar />
+            <Navbar nav={nav} />
             <main id="main" className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
               {children}
             </main>

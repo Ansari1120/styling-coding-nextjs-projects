@@ -69,3 +69,20 @@ export const isCategory = (slug: string) =>
 
 export const hasSale = (p: { price: number; salePrice?: number | null }) =>
   typeof p.salePrice === "number" && p.salePrice > 0 && p.salePrice < p.price;
+
+export type NavRow = {
+  id?: string;
+  name?: string;
+  type?: string;
+  price?: number;
+  salePrice?: number;
+  cat?: string;
+};
+
+/** Small, server-fetched dataset for the header (dropdowns, sale tab, search suggestions). */
+export const getNavData = () =>
+  safe<NavRow[]>(
+    `*[_type == 'product' && defined(id)]{id, name, type, price, salePrice, 'cat': category->name}`,
+    {},
+    []
+  );

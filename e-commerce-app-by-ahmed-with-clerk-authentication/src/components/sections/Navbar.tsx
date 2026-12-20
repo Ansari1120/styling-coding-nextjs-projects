@@ -2,7 +2,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Menu, ShoppingCart, ChevronRight } from "lucide-react";
 import { SignedIn, SignedOut, UserButton, useAuth } from "@clerk/nextjs";
@@ -25,7 +25,7 @@ import {
 import { RootState } from "@/app/store/store";
 import { getMethod } from "@/app/api/calls";
 import { cartActions } from "@/app/store/slice/cartSlice";
-import { client } from "@/lib/sanityClient";
+import type { NavRow } from "@/lib/seo";
 import SearchBox from "./SearchBox";
 
 const CATEGORIES = [
@@ -41,15 +41,12 @@ const titleCase = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const linkBase =
   "rounded-md px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900";
 
-const Navbar = () => {
+const Navbar = ({ nav = [] }: { nav?: NavRow[] }) => {
   const { userId } = useAuth();
   const cartValue = useSelector((state: RootState) => state.cart.totalQuantity);
   const dispatch = useDispatch();
   const pathname = usePathname();
-  const [types, setTypes] = useState<TypesByCategory>({});
-  const [allTypes, setAllTypes] = useState<string[]>([]);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [onSale, setOnSale] = useState(false);
 
   const updateStateItemsUsingPostGresSql = async () => {
     if (userId) {
@@ -71,32 +68,20 @@ const Navbar = () => {
     updateStateItemsUsingPostGresSql();
   }, []);
 
-  // Dropdown data: distinct product types per category (graceful fallback = no types)
-  useEffect(() => {
-    let cancelled = false;
-    client
-      .fetch(`*[_type == 'product' && defined(type)]{type, price, salePrice, 'cat': category->name}`)
-      .then((rows: { type: string; cat?: string; price?: number; salePrice?: number }[]) => {
-        if (cancelled || !Array.isArray(rows)) return;
-        const byCat: TypesByCategory = {};
-        const all = new Set<string>();
-        rows.forEach((r) => {
-          const t = r.type?.trim().toLowerCase();
-          if (!t) return;
-          all.add(t);
-          if (r.cat) {
-            byCat[r.cat] = Array.from(new Set([...(byCat[r.cat] ?? []), t]));
-          }
-        });
-        setOnSale(rows.some((r) => r.salePrice && r.price && r.salePrice < r.price));
-        setTypes(byCat);
-        setAllTypes(Array.from(all).sort());
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  // Dropdown data: distinct product types per category (server-fetched; empty = graceful fallback)
+  const { types, allTypes, onSale } = useMemo(() => {
+    const byCat: TypesByCategory = {};
+    const all = new Set<string>();
+    let sale = false;
+    nav.forEach((r) => {
+      const t = r.type?.trim().toLowerCase();
+      if (r.salePrice && r.price && r.salePrice < r.price) sale = true;
+      if (!t) return;
+      all.add(t);
+      if (r.cat) byCat[r.cat] = Array.from(new Set([...(byCat[r.cat] ?? []), t]));
+    });
+    return { types: byCat, allTypes: Array.from(all).sort(), onSale: sale };
+  }, [nav]);
 
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname === href || pathname?.startsWith(href + "/");
@@ -181,7 +166,7 @@ const Navbar = () => {
                     {tab.label}
                   </NavigationMenuTrigger>
                   <NavigationMenuContent className="absolute left-0 top-full z-50 w-64 pt-2">
-                    <ul className="rounded-xl border bg-white p-2 shadow-xl">
+                    <ul className="w-56 whitespace-nowrap rounded-xl border bg-white p-2 shadow-xl">
                       <li>
                         <NavigationMenuLink asChild>
                           <Link
@@ -224,7 +209,7 @@ const Navbar = () => {
         </nav>
 
         <div className="ml-auto flex items-center gap-2 sm:gap-3">
-          <SearchBox className="hidden w-48 md:block xl:w-64" />
+          <SearchBox items={nav} className="hidden w-48 md:block xl:w-64" />
           <CartLink />
           <div className="hidden items-center gap-2 md:flex">
             <SignedOut>
@@ -262,6 +247,7 @@ const Navbar = () => {
                   </SheetDescription>
                 </SheetHeader>
                 <SearchBox
+                  items={nav}
                   className="mt-4 md:hidden"
                   onNavigate={() => setSheetOpen(false)}
                 />

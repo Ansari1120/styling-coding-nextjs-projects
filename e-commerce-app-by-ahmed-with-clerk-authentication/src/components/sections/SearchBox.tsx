@@ -3,16 +3,16 @@ import { Search, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
-import { client } from "@/lib/sanityClient";
 
-type Suggestion = { id: string; name: string; type?: string };
-let cache: Suggestion[] | null = null;
+type Suggestion = { id?: string; name?: string; type?: string };
 
 export default function SearchBox({
+  items = [],
   className = "",
   onNavigate,
   autoFocus,
 }: {
+  items?: Suggestion[];
   className?: string;
   onNavigate?: () => void;
   autoFocus?: boolean;
@@ -21,7 +21,6 @@ export default function SearchBox({
   const listId = useId();
   const [q, setQ] = useState("");
   const [debounced, setDebounced] = useState("");
-  const [items, setItems] = useState<Suggestion[]>(cache ?? []);
   const [open, setOpen] = useState(false);
   const wrap = useRef<HTMLFormElement>(null);
 
@@ -29,18 +28,6 @@ export default function SearchBox({
     const t = setTimeout(() => setDebounced(q.trim().toLowerCase()), 150);
     return () => clearTimeout(t);
   }, [q]);
-
-  const load = async () => {
-    if (cache) return;
-    try {
-      cache = await client.fetch(
-        `*[_type == 'product' && defined(id)]{id, name, type}`
-      );
-      setItems(cache ?? []);
-    } catch {
-      cache = [];
-    }
-  };
 
   useEffect(() => {
     const close = (e: MouseEvent) => {
@@ -89,7 +76,6 @@ export default function SearchBox({
         role="combobox"
         aria-expanded={open && matches.length > 0}
         onFocus={() => {
-          load();
           setOpen(true);
         }}
         onChange={(e) => {
