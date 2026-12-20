@@ -6,19 +6,27 @@ import { User } from "@/model/userModel";
 import GoogleProvider from "next-auth/providers/google";
 import FacebookProvider from "next-auth/providers/facebook";
 import prisma from "@/lib/prismaClient";
-import { PrismaAdapter } from "@next-auth/prisma-adapter";
 import bcrypt from "bcryptjs";
 import { headers } from "next/headers";
 import { NextRequest } from "next/server";
 import { JWT } from "next-auth/jwt";
 import { SessionStrategy } from "next-auth";
 
+function isAdminReferer(referer: string | null): boolean {
+  if (!referer) return false;
+  try {
+    return new URL(referer).pathname.replace(/\/+$/, "") === "/admin";
+  } catch {
+    return false;
+  }
+}
+
 export const options: NextAuthOptions = {
-  adapter: PrismaAdapter(prisma),
   providers: [
     GitHubProvider({
       clientId: process.env.GITHUB_ID as string,
       clientSecret: process.env.GITHUB_SECRET as string,
+      authorization: { params: { scope: "read:user user:email" } },
     }),
     GoogleProvider({
       clientId: process.env.GOOGLE_CLIENT_ID as string,
@@ -49,9 +57,7 @@ export const options: NextAuthOptions = {
         const headersList = headers();
         const referer = headersList.get("referer");
 
-        console.log("referer", referer);
-        if (referer === "http://localhost:3000/admin") {
-          console.log("admin authorize called !");
+        if (isAdminReferer(referer)) {
           const user = await prisma.admin.findUnique({
             where: {
               email: credentials.email,
@@ -71,8 +77,7 @@ export const options: NextAuthOptions = {
           }
           return user;
         } else {
-          console.log("user authorize called !");
-          connect();
+          await connect();
           const user = await User.findOne({ email: credentials?.email });
           if (user) {
             // Any object returned will be saved in `user` property of the JWT
@@ -103,7 +108,10 @@ export const options: NextAuthOptions = {
       try {
         const headersList = headers();
         const referer = headersList.get("referer");
-        if (referer === "http://localhost:3000/admin") {
+        if (!user.email) {
+          return false;
+        }
+        if (isAdminReferer(referer)) {
           const findUser = await prisma.admin.findUnique({
             where: {
               email: user.email,
@@ -120,7 +128,7 @@ export const options: NextAuthOptions = {
           });
           return true;
         } else {
-          connect();
+          await connect();
 
           const findUser = await User.findOne({ email: user.email });
 
@@ -137,7 +145,6 @@ export const options: NextAuthOptions = {
     },
 
     session: ({ session, token }) => {
-      console.log("Session Callback", { session, token });
       return {
         ...session,
         user: {
@@ -148,7 +155,6 @@ export const options: NextAuthOptions = {
       };
     },
     jwt: ({ token, user }) => {
-      console.log("JWT Callback", { token, user });
       if (user) {
         const u = user as unknown as any;
         return {

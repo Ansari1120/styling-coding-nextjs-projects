@@ -3,7 +3,7 @@ import React from "react";
 import { CldUploadWidget } from "next-cloudinary";
 import Image from "next/image";
 import { useCallback } from "react";
-import { Upload } from "lucide-react";
+import { ImagePlus } from "lucide-react";
 
 declare global {
   var cloudinary: any;
@@ -32,24 +32,32 @@ const ImageUpload: React.FC<ImageUploadProps> = ({ onChange, value }) => {
     >
       {({ open }) => {
         return (
-          <div
+          <button
+            type="button"
             onClick={() => open?.()}
-            className="relative cursor-pointer hover:opacity-70 border-dashed border-2  flex flex-col justify-center items-center h-[150px] mb-2"
+            aria-label={value ? "Replace cover image" : "Upload cover image"}
+            className="group relative mb-3 flex h-40 w-full flex-col items-center justify-center gap-1 overflow-hidden rounded-xl border-2 border-dashed border-input bg-muted/60 text-sm text-muted-foreground transition hover:border-primary hover:bg-accent hover:text-accent-foreground"
           >
-            <Upload />
-            <div className="text-lg">Click to upload</div>
+            <ImagePlus aria-hidden size={22} />
+            <span className="font-medium">
+              {value ? "Replace cover image" : "Upload cover image"}
+            </span>
 
             {value && (
-              <div className="absolute inset-0 w-full h-full">
+              <div className="absolute inset-0 h-full w-full">
                 <Image
-                  alt="upload"
+                  alt="Cover image preview"
                   fill
+                  sizes="(max-width: 768px) 100vw, 640px"
                   style={{ objectFit: "cover" }}
                   src={value}
                 />
+                <span className="absolute inset-0 flex items-center justify-center bg-zinc-950/0 text-sm font-medium text-white opacity-0 transition group-hover:bg-zinc-950/50 group-hover:opacity-100">
+                  Replace image
+                </span>
               </div>
             )}
-          </div>
+          </button>
         );
       }}
     </CldUploadWidget>

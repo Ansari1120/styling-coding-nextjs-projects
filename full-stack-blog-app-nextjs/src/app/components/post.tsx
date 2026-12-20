@@ -3,8 +3,9 @@ import React, { useState } from "react";
 import Modal from "./Modal";
 import axios from "axios";
 import { useRouter } from "next/navigation";
-import { Toaster, toast } from "react-hot-toast";
-import { Trash2, FileEdit } from "lucide-react";
+import { toast } from "react-hot-toast";
+import { Trash2, FileEdit, ExternalLink, ImageOff } from "lucide-react";
+import Link from "next/link";
 import Image from "next/image";
 import ImageUpload from "./ImageUpload";
 import BASE_URL from "@/lib/URL";
@@ -31,20 +32,16 @@ const Post = (props: any) => {
     blogLikes: 0,
   });
   const [openModalDelete, setOpenModalDelete] = useState(false);
-  console.log(postToEdit);
   const handleSubmit = (e: any) => {
     e.preventDefault();
     toast.loading("Editing Post please wait.... 🚀", { id: post.id });
     axios
       .patch(`/api/post/${post.id}`, postToEdit)
       .then((res) => {
-        console.log(res);
         toast.success("Blog Edited Successfully", { id: post.id });
         router.refresh();
       })
-      .catch((err) => {
-        console.log(err);
-      })
+      .catch(() => {})
       .finally(() => {
         setOpenModalEdit(false);
       });
@@ -54,12 +51,9 @@ const Post = (props: any) => {
     axios
       .delete(`/api/post/${post.id}`)
       .then((res) => {
-        console.log(res);
         toast.success("Blog Deleted Successfully", { id: post.id });
       })
-      .catch((err) => {
-        console.log(err);
-      })
+      .catch(() => {})
       .finally(() => {
         setOpenModalDelete(false);
         router.refresh();
@@ -74,56 +68,83 @@ const Post = (props: any) => {
   };
 
   return (
-    <div
-      className="my-5 bg-slate-300 bg-opacity-50 rounded-lg border-2 p-4"
-      key={post.id}
-    >
-      <div>
-        <Toaster />
-        <div className="flex gap-2 justify-between items-center">
-          {post.imageSrc !== null ? (
-            <Image
-              className="rounded-md"
-              src={post.imageSrc}
-              width={400}
-              height={400}
-              alt="Image"
-            />
-          ) : (
-            <p>No image available</p>
-          )}
-
-          <div className="w-[530px] flex flex-col gap-4 leading-[1.5]">
-            <h1 className="text-2xl font-semibold">{post.title}</h1>
-
-            {/* <p className="text-xl pt-2">{post.description}</p> */}
-            <FormattedHTML content={post.description} />
+    <li key={post.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-4">
+      <div className="flex min-w-0 flex-1 items-center gap-4">
+        {post.imageSrc ? (
+          <Image
+            className="h-16 w-24 shrink-0 rounded-lg border object-cover"
+            src={post.imageSrc}
+            width={96}
+            height={64}
+            alt={`Cover image for ${post.title}`}
+          />
+        ) : (
+          <div
+            className="flex h-16 w-24 shrink-0 items-center justify-center rounded-lg border bg-muted text-muted-foreground"
+            role="img"
+            aria-label="No cover image"
+          >
+            <ImageOff size={20} aria-hidden />
           </div>
+        )}
+        <div className="min-w-0">
+          <h3 className="truncate text-sm font-semibold sm:text-base">
+            {post.title}
+          </h3>
+          <p className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">
+            <FormattedHTML content={post.description} variant="snippet" />
+          </p>
+          <p className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+            {post.createdAt && (
+              <time dateTime={new Date(post.createdAt).toISOString()}>
+                {new Date(post.createdAt).toLocaleDateString("en-US", {
+                  year: "numeric",
+                  month: "short",
+                  day: "numeric",
+                })}
+              </time>
+            )}
+            <span>{post.blogLikes ?? 0} likes</span>
+            <span>{post.comments?.length ?? 0} comments</span>
+          </p>
         </div>
       </div>
 
-      <div className="pt-5">
-        <button
-          onClick={() => setOpenModalEdit(true)}
-          className="text-blue-500 mr-3"
+      <div className="flex items-center gap-2 sm:w-[10.5rem] sm:justify-end">
+        <Link
+          href={`/public_blogs/${post.id}`}
+          className="btn-icon"
+          aria-label={`Preview ${post.title}`}
+          title="Preview"
         >
-          <FileEdit />
+          <ExternalLink size={16} aria-hidden />
+        </Link>
+        <button
+          type="button"
+          onClick={() => setOpenModalEdit(true)}
+          className="btn-icon"
+          aria-label={`Edit ${post.title}`}
+          title="Edit"
+        >
+          <FileEdit size={16} aria-hidden />
         </button>
         {openModalEdit && (
           <Modal openModal={openModalEdit} setOpenModal={setOpenModalEdit}>
             <form className="w-full" onSubmit={handleSubmit}>
-              <h1 className="text-2xl pb-3">Edit Post</h1>
-              <div>
-                <ImageUpload
-                  value={postToEdit.imageSrc}
-                  onChange={(value) => setCustomValue("imageSrc", value)}
-                />
-              </div>
+              <h2 className="pb-4 pr-10 text-lg font-semibold">Edit post</h2>
+              <ImageUpload
+                value={postToEdit.imageSrc}
+                onChange={(value) => setCustomValue("imageSrc", value)}
+              />
+              <label htmlFor={`edit-title-${post.id}`} className="label">
+                Title
+              </label>
               <input
+                id={`edit-title-${post.id}`}
                 type="text"
                 placeholder="title"
                 name="Title"
-                className="w-full p-2 mb-2 rounded-md"
+                className="input mb-3"
                 value={postToEdit.title || ""}
                 onChange={(e) => {
                   setPostToEdit((prevState: any) => ({
@@ -132,11 +153,15 @@ const Post = (props: any) => {
                   }));
                 }}
               />
-              <input
-                type="text"
+              <label htmlFor={`edit-desc-${post.id}`} className="label">
+                Description
+              </label>
+              <textarea
+                id={`edit-desc-${post.id}`}
+                rows={6}
                 placeholder="description"
                 name="Description"
-                className="w-full p-2 mb-2 rounded-md"
+                className="input mb-4"
                 value={postToEdit.description || ""}
                 onChange={(e) => {
                   setPostToEdit((prevState: any) => ({
@@ -145,43 +170,51 @@ const Post = (props: any) => {
                   }));
                 }}
               />
-              <button
-                type="submit"
-                className="bg-blue-700 text-white px-5 py-2 rounded-md"
-              >
-                Submit
-              </button>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setOpenModalEdit(false)}
+                  className="btn btn-secondary"
+                >
+                  Cancel
+                </button>
+                <button type="submit" className="btn btn-primary">
+                  Save changes
+                </button>
+              </div>
             </form>
           </Modal>
         )}
 
         <button
+          type="button"
           onClick={() => setOpenModalDelete(true)}
-          className="text-red-500 mr-3"
+          className="btn-icon btn-icon-danger"
+          aria-label={`Delete ${post.title}`}
+          title="Delete"
         >
-          <Trash2 />
+          <Trash2 size={16} aria-hidden />
         </button>
         <Modal openModal={openModalDelete} setOpenModal={setOpenModalDelete}>
-          <h1 className="text-2xl pb-3">
-            Are You Sure You Want to Delete this Post?
-          </h1>
-          <div>
+          <h2 className="pr-10 text-lg font-semibold">Delete this post?</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            “{post.title}” will be permanently removed. This can’t be undone.
+          </p>
+          <div className="mt-5 flex justify-end gap-2">
             <button
-              onClick={handleDelete}
-              className="text-blue-700 font-bold mr-5"
-            >
-              Yes
-            </button>
-            <button
+              type="button"
               onClick={() => setOpenModalDelete(false)}
-              className="text-blue-700 font-bold mr-5"
+              className="btn btn-secondary"
             >
-              No
+              No, keep it
+            </button>
+            <button type="button" onClick={handleDelete} className="btn btn-danger">
+              Yes, delete
             </button>
           </div>
         </Modal>
       </div>
-    </div>
+    </li>
   );
 };
 

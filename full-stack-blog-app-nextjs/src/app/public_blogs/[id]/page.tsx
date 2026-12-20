@@ -1,13 +1,11 @@
 "use client";
 import FormattedHTML from "@/app/components/FormattedHtml";
-import Loader from "@/lib/loader";
 import axios from "axios";
-import { Dot } from "lucide-react";
-import Load from "../../../../public/loading.gif";
+import { ArrowLeft } from "lucide-react";
+import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { redirect, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import { Toaster, toast } from "react-hot-toast";
 
 interface blogTypes {
@@ -25,9 +23,6 @@ interface CommentType {
 export default function Page({ params }: { params: { id: string } }) {
   const { data: session, status } = useSession(); // Use the useSession hook
   const router = useRouter();
-  if (status === "unauthenticated") {
-    return redirect("/login");
-  }
   const [blogs, setBlogs] = useState<blogTypes>({
     id: "",
     title: "",
@@ -66,12 +61,10 @@ export default function Page({ params }: { params: { id: string } }) {
     };
     await axios
       .post(`http://localhost:3000/api/comment`, updatedComment)
-      .then((res) => {
-        console.log("success ", res);
+      .then(() => {
         toast.success("Your Comment Added Sucessfully ");
       })
       .catch((err) => {
-        console.log(err);
         toast.error(err);
       })
       .finally(() => {
@@ -93,98 +86,116 @@ export default function Page({ params }: { params: { id: string } }) {
     }
     getSingleBlog();
   }, [blogs.comments]);
-  console.log(blogs);
 
+  if (status === "unauthenticated") {
+    return redirect("/login");
+  }
+
+  const fmt = (d: string) =>
+    new Date(d).toLocaleString("en-US", dateOptions);
   return (
     <>
       {blogs.title.length > 0 ? (
-        <div className="mt-16 lg:mx-14 mx-4">
+        <main className="page-narrow">
           <Toaster />
-          <h1 className="font-bold text-4xl font-serif">{blogs.title}</h1>
-          {/* <Image
-            className="h-[996px]  w-[996px]"
-            src={blogs.imageSrc}
-            width={400}
-            height={400}
-            alt="blog image"
-          /> */}
-          <div className="text-xl mt-5">
-            <FormattedHTML content={blogs.description} />
-          </div>
-          <div>
-            <h1 className="mt-10 font-bold text-2xl mb-5">
-              {blogs.comments.length} Comments
-            </h1>
-            <form className="my-6" onSubmit={onSubmit}>
-              <div className="py-2 px-4 mb-4 shadow-xl bg-white rounded-lg rounded-t-lg border border-gray-200 dark:bg-gray-800 dark:border-gray-700">
-                <label htmlFor="comment" className="sr-only">
-                  Your comment
-                </label>
-                <textarea
-                  value={comment.content}
-                  rows={10}
-                  id="comment"
-                  className="px-0 w-full text-sm text-gray-900 border-0 focus:ring-0 focus:outline-none dark:text-white dark:placeholder-gray-400 dark:bg-gray-800"
-                  placeholder="Write a comment..."
-                  required
-                  onChange={(e) =>
-                    setComment({ ...comment, content: e.target.value })
-                  }
-                ></textarea>
-              </div>
+          <Link
+            href="/public_blogs"
+            className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
+          >
+            <ArrowLeft size={16} aria-hidden /> All posts
+          </Link>
+          <article>
+            <header>
+              <h1 className="text-3xl font-bold leading-tight sm:text-4xl">
+                {blogs.title}
+              </h1>
+              {blogs.imageSrc && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={blogs.imageSrc}
+                  alt={`Cover image for ${blogs.title}`}
+                  width={1200}
+                  height={630}
+                  className="mt-6 aspect-[1200/630] w-full rounded-2xl border object-cover"
+                />
+              )}
+            </header>
+            <div className="mt-8">
+              <FormattedHTML content={blogs.description} />
+            </div>
+          </article>
+
+          <section
+            aria-labelledby="comments-heading"
+            className="mt-14 border-t pt-8"
+          >
+            <h2 id="comments-heading" className="text-xl font-semibold">
+              {blogs.comments.length}{" "}
+              {(blogs.comments as any[]).length === 1 ? "Comment" : "Comments"}
+            </h2>
+            <form className="mt-5" onSubmit={onSubmit}>
+              <label htmlFor="comment" className="sr-only">
+                Your comment
+              </label>
+              <textarea
+                value={comment.content}
+                rows={4}
+                id="comment"
+                className="input"
+                placeholder="Write a comment..."
+                required
+                onChange={(e) =>
+                  setComment({ ...comment, content: e.target.value })
+                }
+              ></textarea>
               <button
                 type="submit"
-                className={` ${
-                  loading ? "cursor-not-allowed" : "cursor-pointer"
-                } inline-flex items-center py-2.5 bg-blue-600 px-4 text-base font-medium text-center text-white bg-primary-700 rounded-lg focus:ring-4 focus:ring-primary-200 dark:focus:ring-primary-900 hover:bg-primary-800`}
+                disabled={loading}
+                className="btn btn-primary mt-3"
               >
                 {loading ? (
-                  <div className="flex items-center">
-                    <div className="mr-2">processing</div>
-                    <div>
-                      <Image src={Load} width={20} height={20} alt="loader" />
-                    </div>
-                  </div>
+                  <>
+                    <span className="spinner" aria-hidden /> Posting…
+                  </>
                 ) : (
                   "Post a Comment"
                 )}
               </button>
             </form>
 
-            {blogs.comments.map((x: any) => {
-              return (
-                <div key={x.id}>
-                  <div className="flex space-x-1 items-center">
-                    <span className="text-base text-gray-100">
-                      {x.commenterName}{" "}
-                    </span>
-                    <Dot />
-                    <span className="text-md  text-gray-900 dark:text-white">
-                      {new Date(x.createdAt).toLocaleString(
-                        "en-US",
-                        dateOptions
-                      )}
-                    </span>
-                    <span>
-                      <Dot />
-                    </span>
-                    <span className="text-md  text-gray-900 dark:text-white">
-                      {new Date(x.createdAt).toLocaleString(
-                        "en-US",
-                        timeOptions
-                      )}
-                    </span>
-                  </div>
-                  <p className="my-5 text-md border rounded-md border-black p-2 bg-blue-100 shadow-xl">
-                    {x.content}
-                  </p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+            <ul className="mt-8 space-y-4">
+              {blogs.comments.map((x: any) => {
+                return (
+                  <li key={x.id} className="surface p-4">
+                    <div className="flex flex-wrap items-center gap-x-2 text-sm">
+                      <span className="font-semibold">{x.commenterName}</span>
+                      <span aria-hidden className="text-muted-foreground">
+                        ·
+                      </span>
+                      <time
+                        dateTime={new Date(x.createdAt).toISOString()}
+                        className="text-muted-foreground"
+                      >
+                        {fmt(x.createdAt)}
+                      </time>
+                    </div>
+                    <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-zinc-700">
+                      {x.content}
+                    </p>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        </main>
       ) : (
-        <Loader />
+        <div
+          className="flex justify-center py-32"
+          role="status"
+          aria-label="Loading post"
+        >
+          <span className="spinner spinner-lg text-primary" />
+        </div>
       )}
     </>
   );
