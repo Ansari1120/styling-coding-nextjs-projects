@@ -6,6 +6,11 @@ import { getReadClient } from "@/lib/sanityWrite";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+const cents = (v: string | undefined, fallback: number) => {
+  const n = Number(v);
+  return Number.isInteger(n) && n >= 0 ? n : fallback;
+};
+
 export async function POST(request: NextRequest) {
   // Signed-in shoppers and guests can both check out.
   const owner = await getCartOwner(false);
@@ -68,9 +73,23 @@ export async function POST(request: NextRequest) {
       payment_method_types: ["card"],
       billing_address_collection: "auto",
       shipping_address_collection: { allowed_countries: ["US", "CA", "GB", "AU", "PK", "AE", "DE", "FR"] },
+      // Defined inline so checkout works with any Stripe account (no account-specific rate ids).
+      // Prices in cents; override with SHIPPING_STANDARD_CENTS / SHIPPING_EXPRESS_CENTS.
       shipping_options: [
-        { shipping_rate: "shr_1NS5vmEgMO2ZPCAh7p6xLQce" },
-        { shipping_rate: "shr_1NS5vFEgMO2ZPCAhZs06JY01" },
+        {
+          shipping_rate_data: {
+            type: "fixed_amount",
+            fixed_amount: { amount: cents(process.env.SHIPPING_STANDARD_CENTS, 500), currency: "usd" },
+            display_name: "Standard shipping",
+          },
+        },
+        {
+          shipping_rate_data: {
+            type: "fixed_amount",
+            fixed_amount: { amount: cents(process.env.SHIPPING_EXPRESS_CENTS, 1500), currency: "usd" },
+            display_name: "Express shipping",
+          },
+        },
       ],
       invoice_creation: { enabled: true },
       allow_promotion_codes: true,
