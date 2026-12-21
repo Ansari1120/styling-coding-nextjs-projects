@@ -47,4 +47,5 @@ export const structure: StructureResolver = (S) =>
             ])
         ),
       S.documentTypeListItem("category").title("Categories"),
+      S.documentTypeListItem("subscriber").title("Newsletter subscribers"),
     ]);

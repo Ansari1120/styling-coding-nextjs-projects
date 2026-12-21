@@ -1,100 +1,84 @@
 "use client";
-import { RootState } from "@/app/store/store";
-import { useSelector } from "react-redux";
-import { Button } from "../ui/button";
+import { useState } from "react";
+import { Lock } from "lucide-react";
+import { toast } from "react-hot-toast";
 import getStipePromise from "@/lib/stripe";
-import { client } from "@/lib/sanityClient";
-import { useEffect, useState } from "react";
+import { money, sizeLabel } from "@/lib/shop";
+import type { CartLine } from "./userCartDetails";
 
-const getProductDataFromSanity = async () => {
-  const res = await client.fetch(`*[_type == 'product']{
-    id,
-    price,
-    }`);
-  return res;
-};
+/** Sticky order summary. Checkout still posts to /api/stripe-session (prices are re-read from Sanity there). */
+const OrderSummary = ({ lines, disabled = false }: { lines: CartLine[]; disabled?: boolean }) => {
+  const [redirecting, setRedirecting] = useState(false);
 
-const getProductsByid = async (arr: Array<any>) => {
-  const required = await getProductDataFromSanity();
-  //   return required.filter((productimgs: any) => {
-  //     return arr.find((data: any) => {
-  //       return data.product_id == productimgs.id;
-  //     });
-  //   });
-  const mergedArray = Object.values(arr).map((item: any) => {
-    if (item.hasOwnProperty("product_id")) {
-      const matchingImage = required.find(
-        (obj: any) => obj.id === item.product_id
-      );
-      if (matchingImage) {
-        return { ...item, basePrice: matchingImage.price };
+  const items = lines.reduce((n, l) => n + l.row.quantity, 0);
+  const subtotal = lines.reduce((n, l) => n + l.total, 0);
+  const blocked = lines.some((l) => l.unavailable || l.lowStock);
+
+  const checkout = async () => {
+    if (redirecting || !lines.length || blocked) return;
+    setRedirecting(true);
+    try {
+      const stripe = await getStipePromise();
+      const response = await fetch("/api/stripe-session/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        cache: "no-cache",
+        body: JSON.stringify(
+          lines.map((l) => ({
+            product_id: l.row.product_id,
+            quantity: l.row.quantity,
+            size: l.row.size ? sizeLabel(l.row.size) : "",
+          }))
+        ),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (data.session && stripe) {
+        const result = await stripe.redirectToCheckout({ sessionId: data.session.id });
+        if (result?.error) throw new Error(result.error.message);
+        return; // browser is navigating to Stripe; keep the button disabled
       }
+      toast.error(
+        typeof data === "string"
+          ? data
+          : data?.message || "Could not start checkout. Please try again."
+      );
+    } catch (e) {
+      toast.error((e as Error)?.message || "Could not start checkout. Please try again.");
     }
-    return item;
-  });
-  return mergedArray;
-};
-
-const AllShoppingDetails = () => {
-  const itemsAdd = useSelector((state: RootState) => state.cart.anItem);
-  const [required, setRequired] = useState<Array<any>>([]);
-
-  const totalQuantity = itemsAdd.reduce(
-    (accumulator: any, object: { quantity: any }) => {
-      return accumulator + object.quantity;
-    },
-    0
-  );
-
-  const subTotal = itemsAdd.reduce(
-    (accumulator: any, object: { price: any }) => {
-      return accumulator + object.price;
-    },
-    0
-  );
-
-  const handlePaymentCheckout = async () => {
-    console.log("handlePaymentCheckout called");
-    const stripe = await getStipePromise();
-    const response = await fetch("/api/stripe-session/", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      cache: "no-cache",
-      body: JSON.stringify(required),
-    });
-
-    const data = await response.json();
-    if (data.session) {
-      stripe?.redirectToCheckout({ sessionId: data.session.id });
-    }
+    setRedirecting(false);
   };
 
-  useEffect(() => {
-    const fetchData = async () => {
-      const data = await getProductsByid(itemsAdd);
-      setRequired(data);
-    };
-
-    fetchData();
-  }, [itemsAdd]);
-  console.log("AllShoppingDetails", required);
   return (
-    <>
-      <div className="mt-10 bg-slate-100 pb-[18px]  pt-8   px-10 rounded">
-        <h1 className="text-black font-bold text-2xl pb-6">Order Summary</h1>
-        <div className="flex justify-between mb-6 text-lg">
-          <div className="">Quantity</div>
-          <div>{totalQuantity}</div>
+    <aside
+      aria-labelledby="summary-h"
+      className="rounded-2xl border border-gray-200 bg-gray-50 p-6 lg:sticky lg:top-24"
+    >
+      <h2 id="summary-h" className="text-xl font-bold text-gray-900">Order summary</h2>
+      <dl className="mt-5 space-y-3 text-sm">
+        <div className="flex justify-between">
+          <dt className="text-gray-600">Items</dt>
+          <dd className="font-medium tabular-nums">{items}</dd>
         </div>
-        <div className="flex justify-between text-semibold  mb-6 text-lg">
-          <div className="">SubTotal</div>
-          <div>{subTotal}</div>
+        <div className="flex justify-between border-t border-gray-200 pt-3 text-base">
+          <dt className="font-semibold">Subtotal</dt>
+          <dd className="font-bold tabular-nums">{money(subtotal)}</dd>
         </div>
-        <Button onClick={handlePaymentCheckout}>Proceed to Checkout</Button>
-      </div>
-    </>
+      </dl>
+      <p className="mt-3 text-xs leading-5 text-gray-600">
+        Shipping and promo codes are applied at checkout.
+      </p>
+      <button
+        type="button"
+        onClick={checkout}
+        disabled={!lines.length || redirecting || disabled || blocked}
+        className="mt-5 inline-flex h-12 w-full items-center justify-center rounded-full bg-gray-900 px-6 text-base font-semibold text-white transition hover:bg-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        <Lock className="mr-2 h-4 w-4" aria-hidden="true" />
+        {redirecting ? "Redirecting to Stripe…" : "Checkout securely"}
+      </button>
+      <p className="mt-3 text-center text-xs text-gray-500">Secure payment by Stripe</p>
+    </aside>
   );
 };
 
-export default AllShoppingDetails;
-
+export default OrderSummary;

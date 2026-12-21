@@ -1,176 +1,44 @@
-import {
-  deleteMethod,
-  getMethod,
-  postMethod,
-  putMethod,
-} from "@/app/api/calls";
 import { createSlice } from "@reduxjs/toolkit";
 import type { PayloadAction } from "@reduxjs/toolkit";
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+
+/** One row of the `add` table: a product in this shopper's cart (price = line total, whole dollars). */
+export type CartRow = {
+  id: number;
+  user_id: string;
+  product_id: string;
+  quantity: number;
+  size: string;
+  price: number;
+  type: string;
+  category: string;
+  productname: string;
+};
 
 export interface CartState {
-  items: Array<any>;
-  anItem: Array<any>;
-  totalAmount: number;
+  /** Server cart rows (source of truth), kept in sync by src/lib/cartClient.ts. */
+  anItem: CartRow[];
+  /** Number of units in the cart (drives the navbar badge). */
   totalQuantity: number;
-  multiItems: number;
-  checkHit: boolean;
-  size?: string;
+  /** True once the first server fetch has finished. */
+  loaded: boolean;
 }
 
-const initialState: CartState = {
-  items: [],
-  anItem: [],
-  totalQuantity: 0,
-  totalAmount: 0,
-  multiItems: 0,
-  checkHit: false,
-  size: "",
+const initialState: CartState = { anItem: [], totalQuantity: 0, loaded: false };
 
-};
+const countUnits = (rows: CartRow[]) =>
+  rows.reduce((n, r) => n + (Number(r.quantity) || 0), 0);
 
 const cartSlice = createSlice({
   name: "cart",
   initialState,
   reducers: {
-    addToCart(
-      state: CartState,
-      action: PayloadAction<{
-        methd?: string;
-        userId?: any;
-        anItem?: any;
-        product: any;
-        quantity: number;
-      }>
-    ) {
-      const newItem = action.payload.product;
-
-      const ITEM = action.payload.anItem;
-      const typeofOperation = action.payload.methd;
-      const existingItem = state.items.find((item) => item.id == newItem.id);
-      const selectedSize = state.size;
-      let totalPrice: any;
-      if (ITEM) {
-        state.anItem.push(...ITEM);
-      }
-
-      state.totalQuantity = state.totalQuantity + action.payload.quantity;
-      state.totalAmount =
-      state.totalAmount + action.payload.quantity * newItem.price;
-
-      if (!existingItem) {
-        totalPrice = newItem.price * action.payload.quantity;
-        state.items.push({
-          ...newItem,
-          quantity: action.payload.quantity,
-          totalPrice,
-          selectedSize,
-        });
-      } else {
-        totalPrice =
-          existingItem.totalPrice +
-          existingItem.price * action.payload.quantity;
-        existingItem.quantity += action.payload.quantity;
-        existingItem.totalPrice = totalPrice;
-      }
-      state.totalAmount = totalPrice;
-      {
-        /* apis data operations   */
-      }
-
-      switch (typeofOperation) {
-        case "post":
-          postMethod({
-            product_id: newItem.id,
-            quantity: state.totalQuantity,
-            size: state.size,
-            price: state.totalAmount,
-            type: newItem.type,
-            category: newItem.category.name,
-            productname: newItem.name,
-          })
-            .then(() => {
-              console.log("data posted sucessfully");
-            })
-            .catch((err) => {
-              console.log(err);
-            });
-          break;
-        case "put":
-          putMethod({
-            user_id: newItem.user_id,
-            product_id: newItem.product_id,
-            quantity: state.totalQuantity,
-            size: state.size,
-            price: state.totalAmount,
-            type: newItem.type,
-            category: newItem.category.name,
-            productname: newItem.name,
-          })
-            .then(() => {
-              console.log("data updated sucessfully");
-            })
-            .catch((err) => {
-              console.log(err);
-            });
-          break;
-        case "delete":
-          deleteMethod(newItem.product_id, newItem.user_id)
-            .then(() => {
-              state.items = state.items.filter(
-                (item) => item.id !== newItem.product_id
-              );
-              console.log("data deleted sucessfully");
-            })
-            .catch((err) => {
-              console.log(err);
-            });
-          break;
-        default:
-          console.log("NO Compatible operation!");
-          break;
-      }
+    setCart(state, action: PayloadAction<CartRow[]>) {
+      state.anItem = action.payload;
+      state.totalQuantity = countUnits(action.payload);
+      state.loaded = true;
     },
-
-    removeFromCart(state: CartState, action: PayloadAction<string>) {
-      const productId = action.payload;
-      const existingItem = state.items.find((item) => item.id === productId);
-
-      state.totalQuantity--;
-
-      state.totalAmount = state.totalAmount - existingItem?.price!;
-
-      if (existingItem?.quantity === 1) {
-        state.items = state.items.filter((item) => item.id !== productId);
-      } else {
-        existingItem!.quantity--;
-        existingItem!.totalPrice =
-          existingItem!.totalPrice - existingItem?.price!;
-      }
-    },
-    NoOfItems(
-      state: CartState,
-      action: PayloadAction<{
-        Items: number;
-        checkHit: boolean | null;
-        size?: string;
-      }>
-    ) {
-      state.multiItems = state.multiItems + action.payload.Items;
-
-      if (action.payload.checkHit === false) {
-        state.checkHit = true;
-      } else {
-        state.checkHit = false;
-      }
-      if (action.payload.size !== undefined) {
-        state.size = action.payload.size;
-      }
-    },
-
     clearCart() {
-      return initialState;
+      return { ...initialState, loaded: true };
     },
   },
 });

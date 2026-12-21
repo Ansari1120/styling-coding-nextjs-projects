@@ -12,7 +12,7 @@ export const SchemaProduct = defineType({
       name: "salePrice",
       title: "Sale price (optional)",
       type: "number",
-      description: "Informational discounted price. Checkout charges `price`.",
+      description: "Optional discounted price. When set (and lower than Price) it is shown as the sale price and is what checkout charges.",
     }),
     defineField({
       name: "image",

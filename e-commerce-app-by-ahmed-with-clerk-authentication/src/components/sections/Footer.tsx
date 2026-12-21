@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { Facebook, Instagram, Twitter } from "lucide-react";
-import Logo from "../../../public/Logo.webp";
+import { SITE_NAME } from "@/lib/seo";
 
 const cols = [
   {
@@ -24,7 +24,7 @@ const cols = [
   {
     title: "Company",
     links: [
-      { label: "Why Dine Market", href: "/#why-us" },
+      { label: "Why Threadvale", href: "/#why-us" },
       { label: "Newsletter", href: "/#newsletter" },
     ],
   },
@@ -41,7 +41,7 @@ export default function Footer() {
     <footer className="mt-20 border-t border-gray-200 bg-gray-50">
       <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 md:grid-cols-[1.5fr_repeat(3,1fr)] lg:px-8">
         <div>
-          <Image src={Logo} alt="Dine Market" width={140} height={40} className="h-9 w-auto" />
+          <Image src="/logo.svg" alt={SITE_NAME} width={142} height={36} unoptimized className="h-9 w-auto" />
           <p className="mt-4 max-w-xs text-sm leading-6 text-gray-600">
             A small label offering a thoughtfully curated collection of high
             quality everyday essentials.
@@ -81,7 +81,7 @@ export default function Footer() {
       </div>
       <div className="border-t border-gray-200">
         <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-5 text-xs text-gray-500 sm:px-6 md:flex-row md:justify-between lg:px-8">
-          <p>© {new Date().getFullYear()} Dine Market. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} {SITE_NAME}. All rights reserved.</p>
           <p>
             Designed &amp; built by{" "}
             <span className="font-semibold text-gray-800">Ahmed Ali Ansari</span>

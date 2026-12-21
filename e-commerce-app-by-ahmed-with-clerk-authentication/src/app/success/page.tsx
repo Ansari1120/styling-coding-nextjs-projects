@@ -15,18 +15,18 @@ export default function SuccessPage() {
   }, [dispatch]);
 
   return (
-    <section className="mx-auto max-w-xl py-24 text-center">
-      <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-3xl text-green-600" aria-hidden>
+    <section className="mx-auto max-w-xl px-2 py-16 text-center sm:py-24">
+      <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-green-100 text-3xl text-green-600" aria-hidden="true">
         ✓
       </div>
-      <h1 className="text-3xl font-bold">Thank you for your order!</h1>
+      <h1 className="text-2xl font-bold sm:text-3xl">Thank you for your order!</h1>
       <p className="mt-4 text-gray-600">
-        Your payment was successful. A receipt is on its way to your email, and we will let you know when your order ships.
+        Your payment was successful. A receipt is on its way to the email you entered at checkout, and we will let you know when your order ships.
       </p>
       {sessionId && (
-        <p className="mt-4 text-xs text-gray-400 break-all">Reference: {sessionId}</p>
+        <p className="mt-4 text-xs text-gray-500 break-all">Reference: {sessionId}</p>
       )}
-      <Link href="/allProducts" className="mt-8 inline-block rounded bg-black px-6 py-3 text-white hover:bg-gray-800">
+      <Link href="/allProducts" className="mt-8 inline-block rounded-full bg-gray-900 px-6 py-3 text-sm font-medium text-white hover:bg-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2">
         Continue shopping
       </Link>
     </section>

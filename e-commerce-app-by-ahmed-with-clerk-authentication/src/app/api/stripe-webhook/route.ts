@@ -78,7 +78,9 @@ export async function POST(req: NextRequest) {
       orderNumber: `ORD-${session.id.slice(-8).toUpperCase()}`,
       stripeSessionId: session.id,
       paymentIntentId: typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id,
-      clerkUserId: session.metadata?.clerkUserId || session.client_reference_id || undefined,
+      // Guests have no Clerk account: keep the order, flag it, and never store a fake user id.
+      clerkUserId: session.metadata?.guest === "true" ? undefined : session.metadata?.clerkUserId || undefined,
+      isGuest: session.metadata?.guest === "true",
       customer: { name: cd.name, email: cd.email, phone: cd.phone },
       shippingAddress: {
         line1: ship.line1,
@@ -109,7 +111,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Clear the buyer's persisted cart.
-    const uid = order.clerkUserId;
+    const uid = session.metadata?.cartOwner || order.clerkUserId;
     if (uid && process.env.POSTGRES_URL) {
       try {
         const { cartTable, db } = await import("@/lib/drizzle");

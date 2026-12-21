@@ -29,7 +29,7 @@ const SectionTwo = () => (
       <div className="grid items-center gap-6 sm:grid-cols-2">
         <Image
           src={p4}
-          alt="Model wearing a Dine Market piece"
+          alt="Model wearing a Threadvale piece"
           className="h-auto w-full rounded-2xl object-cover"
           sizes="(min-width:1024px) 20vw, 50vw"
         />

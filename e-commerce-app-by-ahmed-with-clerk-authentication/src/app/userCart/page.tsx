@@ -1,8 +1,5 @@
-
-import AllShoppingDetails from "@/components/sections/allShoppingDetails";
+import GuestNotice from "@/components/sections/GuestNotice";
 import UserCartDetails from "@/components/sections/userCartDetails";
-import { cookies } from "next/headers";
-import React from "react";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
@@ -10,25 +7,14 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-const page = () => {
-  const userId = cookies().get("user_id")?.value;
-
+export default function Page() {
   return (
-    <>
-      <div className="flex justify-between gap-10 py-10 flex-wrap">
-        {/* left Div */}
-        <div className="">
-          <h1 className="font-bold text-3xl tracking-tight">
-            Shopping Cart
-          </h1>
-          <UserCartDetails uid={userId}/>
-        </div>
-        <div className="">
-          <AllShoppingDetails />{" "}
-        </div>
+    <div className="py-8 lg:py-10">
+      <h1 className="text-3xl font-extrabold tracking-tight text-gray-900">Shopping cart</h1>
+      <div className="mt-4 max-w-3xl">
+        <GuestNotice />
       </div>
-    </>
+      <UserCartDetails />
+    </div>
   );
-};
-
-export default page;
+}

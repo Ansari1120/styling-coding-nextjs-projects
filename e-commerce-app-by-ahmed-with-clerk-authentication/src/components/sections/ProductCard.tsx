@@ -3,6 +3,9 @@ import Image from "next/image";
 import Link from "next/link";
 import React from "react";
 import AddToCart from "./AddToCart";
+import WishlistButton from "./WishlistButton";
+import StockBadge from "./StockBadge";
+import { money } from "@/lib/shop";
 
 const ProductCard = (props: {
   sourcePic: any;
@@ -22,7 +25,7 @@ const ProductCard = (props: {
   const href = `/allProducts/${item?.id}`;
 
   return (
-    <article className="group flex h-full flex-col">
+    <article className="group relative flex h-full flex-col">
       <Link
         href={href}
         className="relative block aspect-[4/5] overflow-hidden rounded-xl bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2"
@@ -42,7 +45,9 @@ const ProductCard = (props: {
             -{pct}%
           </span>
         )}
+        <StockBadge product={item ?? {}} className="absolute bottom-3 left-3" />
       </Link>
+      <WishlistButton item={item} className="absolute right-3 top-3" />
       <div className="mt-3 flex flex-1 flex-col">
         <Link
           href={href}
@@ -56,17 +61,17 @@ const ProductCard = (props: {
         <p className="mt-1 text-base font-bold text-gray-900">
           {onSale ? (
             <>
-              ${SalePrice}{" "}
+              {money(SalePrice as number)}{" "}
               <span className="ml-1 text-sm font-medium text-gray-400 line-through">
-                ${Price}
+                {money(Price)}
               </span>
             </>
           ) : (
-            <>${Price}</>
+            <>{money(Price)}</>
           )}
         </p>
         <div className="mt-auto">
-          <AddToCart item={item} />
+          <AddToCart item={item} variant="card" />
         </div>
       </div>
     </article>

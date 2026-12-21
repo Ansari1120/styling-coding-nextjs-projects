@@ -1,14 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
 import Stripe from "stripe";
-import { auth } from "@clerk/nextjs";
+import { getCartOwner } from "@/lib/cartOwner";
 import { getReadClient } from "@/lib/sanityWrite";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(request: NextRequest) {
-  const { userId } = auth();
-  if (!userId) return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+  // Signed-in shoppers and guests can both check out.
+  const owner = await getCartOwner(false);
+  if (!owner) return NextResponse.json({ message: "Your cart is empty" }, { status: 400 });
 
   const key = process.env.STRIPE_SECRET_KEY;
   if (!key) return NextResponse.json({ message: "Stripe not configured" }, { status: 501 });
@@ -23,7 +24,7 @@ export async function POST(request: NextRequest) {
     // Only trust product ids, size and quantity from the client; prices come from Sanity.
     const ids = Array.from(new Set(body.map((i: any) => String(i.product_id))));
     const products: any[] = await getReadClient().fetch(
-      `*[_type=="product" && id in $ids]{id, name, price, stock}`,
+      `*[_type=="product" && id in $ids]{id, name, price, salePrice, stock}`,
       { ids }
     );
     const byId = new Map(products.map((p) => [p.id, p]));
@@ -47,7 +48,10 @@ export async function POST(request: NextRequest) {
             name: size ? `${p.name} (${size})` : p.name,
             metadata: { product_id: p.id, size },
           },
-          unit_amount: Math.round(p.price * 100),
+          // Charge the sale price when one is validly set, so the price shown is the price paid.
+          unit_amount: Math.round(
+            (typeof p.salePrice === "number" && p.salePrice > 0 && p.salePrice < p.price ? p.salePrice : p.price) * 100
+          ),
         },
         quantity,
         adjustable_quantity: { enabled: true, minimum: 1, maximum: 10 },
@@ -70,8 +74,13 @@ export async function POST(request: NextRequest) {
       ],
       invoice_creation: { enabled: true },
       allow_promotion_codes: true,
-      client_reference_id: userId,
-      metadata: { clerkUserId: userId, items: meta.join(",").slice(0, 490) },
+      client_reference_id: owner.id,
+      metadata: {
+        cartOwner: owner.id,
+        guest: owner.isGuest ? "true" : "false",
+        ...(owner.isGuest ? {} : { clerkUserId: owner.id }),
+        items: meta.join(",").slice(0, 490),
+      },
       line_items: lineItems,
       phone_number_collection: { enabled: true },
       success_url: `${origin}/success?session_id={CHECKOUT_SESSION_ID}`,
@@ -79,7 +88,14 @@ export async function POST(request: NextRequest) {
     });
     return NextResponse.json({ session });
   } catch (err: any) {
-    console.log(err);
-    return NextResponse.json(err.message, { status: 500 });
+    console.log("[stripe-session]", err?.type, err?.code, err?.message);
+    return NextResponse.json(
+      {
+        message: "We could not start checkout right now. Please try again in a moment.",
+        // Safe diagnostic only (never the provider message, which can contain key fragments).
+        code: String(err?.code ?? err?.type ?? "unknown").slice(0, 60),
+      },
+      { status: 500 }
+    );
   }
 }

@@ -12,7 +12,7 @@ Stripe Dashboard → Developers → Webhooks → Add endpoint: `https://<your-do
 - **Store desk**: Orders (All, Paid/To ship, Shipped, Delivered, Refunded), Products (All, Low stock, Out of stock), Categories.
 - **Sales tool** (top bar): revenue, order count, AOV, 30‑day revenue bars, orders by status, top 5 products, revenue by category, low stock, newest 10 orders. Revenue counts paid/processing/shipped/delivered orders.
 - **Order actions**: "Mark as shipped" (optional tracking number) and "Refund (mark only)" – these only change `status`; refund money in the Stripe Dashboard.
-- **Product fields**: `stock`, `lowStockThreshold` (default 5), `description`, `salePrice` (informational). Products without `stock` are treated as unlimited. Product action "AI: generate description" calls the Clerk‑protected `/api/ai/describe`.
+- **Product fields**: `stock`, `lowStockThreshold` (default 5), `description`, `salePrice` (optional; when set and lower than the price it is shown as the sale price and is what checkout charges). Products without `stock` are treated as unlimited. Product action "AI: generate description" calls the Clerk‑protected `/api/ai/describe`.
 
 ## Deploying the Studio schema
 The Studio is embedded at `/studio`, so redeploying on Vercel updates it. Optionally run `npx sanity schema deploy`. Create a Sanity API token with **Editor** rights (sanity.io/manage → API → Tokens) for `SANITY_API_WRITE_TOKEN`.

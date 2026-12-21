@@ -27,6 +27,7 @@ export const order = defineType({
     defineField({ name: "stripeSessionId", title: "Stripe session ID", type: "string", readOnly: true }),
     defineField({ name: "paymentIntentId", title: "Payment intent ID", type: "string" }),
     defineField({ name: "clerkUserId", title: "Clerk user ID", type: "string" }),
+    defineField({ name: "isGuest", title: "Guest checkout", type: "boolean", initialValue: false }),
     defineField({
       name: "customer",
       title: "Customer",

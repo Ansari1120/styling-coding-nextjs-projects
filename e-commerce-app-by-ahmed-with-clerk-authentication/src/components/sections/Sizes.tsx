@@ -1,47 +1,82 @@
 "use client";
-import { cartActions } from "@/app/store/slice/cartSlice";
-import React, { useState } from "react";
-import { useDispatch } from "react-redux";
+import { forwardRef, useRef } from "react";
+import { SIZES } from "@/lib/shop";
 
-const Sizes = () => {
-  const dispatch = useDispatch();
-  const sizes = ["xs", "sm", "md", "lg", "xl"];
-  const [select, setSelect] = useState("");
+/** Accessible size picker (radiogroup, roving tabindex, arrow-key navigation). Controlled. */
+const Sizes = forwardRef<
+  HTMLDivElement,
+  {
+    value: string;
+    onChange: (size: string) => void;
+    error?: string;
+    unavailable?: string[];
+  }
+>(function Sizes({ value, onChange, error, unavailable = [] }, ref) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const enabled = SIZES.filter((s) => !unavailable.includes(s.value));
+  const tabbable = value && enabled.some((s) => s.value === value) ? value : enabled[0]?.value;
 
-  const handleSizeClick = (size: string) => {
-    // setSelect(size);
-    // onClick(size); // Invoke the onClick function with the selected size
-    dispatch(
-      cartActions.NoOfItems({
-        size: size,
-        Items: 0,
-        checkHit: null,
-      })
-    );
-  
+  const onKeyDown = (e: React.KeyboardEvent, index: number) => {
+    const dir =
+      e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
+    if (!dir) return;
+    e.preventDefault();
+    for (let step = 1; step <= SIZES.length; step++) {
+      const next = (index + dir * step + SIZES.length * step) % SIZES.length;
+      if (!unavailable.includes(SIZES[next].value)) {
+        refs.current[next]?.focus();
+        onChange(SIZES[next].value);
+        return;
+      }
+    }
   };
- 
-  //console.log(select);
 
   return (
-    <>
-      <div className="flex gap-x-3">
-        {sizes.map((x: string, ind: number) => {
+    <div ref={ref} tabIndex={-1} className="outline-none">
+      <div
+        role="radiogroup"
+        aria-labelledby="size-label"
+        aria-describedby={error ? "size-error" : undefined}
+        aria-invalid={error ? true : undefined}
+        className="mt-3 flex flex-wrap gap-2.5"
+      >
+        {SIZES.map((s, i) => {
+          const checked = value === s.value;
+          const off = unavailable.includes(s.value);
           return (
-            <div
-              key={ind}
-              onClick={() => handleSizeClick(x)}
-              className="flex w-10 h-10  items-center justify-center mt-2 duration-300 border rounded-full hover:shadow-xl"
+            <button
+              key={s.value}
+              ref={(el) => {
+                refs.current[i] = el;
+              }}
+              type="button"
+              role="radio"
+              aria-checked={checked}
+              aria-label={`Size ${s.label}${off ? " (unavailable)" : ""}`}
+              disabled={off}
+              tabIndex={s.value === tabbable ? 0 : -1}
+              onClick={() => onChange(s.value)}
+              onKeyDown={(e) => onKeyDown(e, i)}
+              className={`inline-flex h-11 min-w-[2.75rem] items-center justify-center rounded-full border px-3 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:border-gray-200 disabled:text-gray-300 disabled:line-through ${
+                checked
+                  ? "border-gray-900 bg-gray-900 text-white"
+                  : error
+                    ? "border-red-400 text-gray-800 hover:border-gray-900"
+                    : "border-gray-300 text-gray-800 hover:border-gray-900"
+              }`}
             >
-              <span className="text-[15px] font-semibold text-center text-gray-600 capitalize">
-                {x}
-              </span>
-            </div>
+              {s.label}
+            </button>
           );
         })}
       </div>
-    </>
+      {error && (
+        <p id="size-error" role="alert" className="mt-2 text-sm font-medium text-red-600">
+          {error}
+        </p>
+      )}
+    </div>
   );
-};
+});
 
 export default Sizes;

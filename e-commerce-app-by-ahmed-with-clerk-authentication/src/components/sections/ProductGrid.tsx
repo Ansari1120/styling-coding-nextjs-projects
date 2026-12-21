@@ -1,24 +1,39 @@
 import Link from "next/link";
+import { SearchX } from "lucide-react";
 import ProductCard from "./ProductCard";
 import type { ProductLite } from "@/lib/seo";
 
 export default function ProductGrid({
   products,
   emptyText = "No products found.",
+  resetHref,
 }: {
   products: ProductLite[];
   emptyText?: string;
+  /** When set (filtered views), offers a "Clear filters" link. */
+  resetHref?: string;
 }) {
   if (!products.length) {
     return (
-      <div className="py-24 text-center">
-        <p className="text-lg text-gray-600">{emptyText}</p>
-        <Link
-          href="/allProducts"
-          className="mt-4 inline-block rounded-full bg-gray-900 px-5 py-2 text-sm font-medium text-white hover:bg-gray-700"
-        >
-          Browse all products
-        </Link>
+      <div className="py-20 text-center">
+        <SearchX className="mx-auto h-12 w-12 text-gray-400" aria-hidden="true" />
+        <p className="mt-4 text-lg text-gray-700">{emptyText}</p>
+        <div className="mt-5 flex justify-center gap-3">
+          {resetHref && (
+            <Link
+              href={resetHref}
+              className="rounded-full border border-gray-300 px-5 py-2 text-sm font-medium hover:border-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900"
+            >
+              Clear filters
+            </Link>
+          )}
+          <Link
+            href="/allProducts"
+            className="rounded-full bg-gray-900 px-5 py-2 text-sm font-medium text-white hover:bg-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2"
+          >
+            Browse all products
+          </Link>
+        </div>
       </div>
     );
   }

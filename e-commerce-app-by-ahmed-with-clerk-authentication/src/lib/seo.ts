@@ -5,9 +5,9 @@ export const SITE_URL = (
   "https://e-commerce-app-by-ahmed.vercel.app"
 ).replace(/\/$/, "");
 
-export const SITE_NAME = "Dine Market";
+export const SITE_NAME = "Threadvale";
 export const SITE_DESCRIPTION =
-  "Dine Market is a small label of thoughtfully made everyday essentials for men, women and kids. Shop jackets, tees, hoodies and more.";
+  "Threadvale is a small label of thoughtfully made everyday essentials for men, women and kids. Shop jackets, tees, hoodies and more.";
 
 export const CATEGORIES = [
   { slug: "male", label: "Male" },
@@ -24,6 +24,9 @@ export type ProductLite = {
   type?: string;
   description?: string | null;
   category?: { name: string } | null;
+  stock?: number | null;
+  lowStockThreshold?: number | null;
+  createdAt?: string;
 };
 
 const FIELDS = `name,
@@ -33,6 +36,9 @@ const FIELDS = `name,
   description,
   category -> { name },
   id,
+  stock,
+  lowStockThreshold,
+  'createdAt': _createdAt,
   type`;
 
 async function safe<T>(query: string, params: Record<string, any>, fallback: T): Promise<T> {
@@ -86,3 +92,9 @@ export const getNavData = () =>
     {},
     []
   );
+
+/** Other products from the same category (for "You may also like"). */
+export const getRelatedProducts = async (categoryName: string, excludeId: string, limit = 4) => {
+  const list = await getProductsByCategory(categoryName);
+  return list.filter((p) => p.id !== excludeId && p.image).slice(0, limit);
+};

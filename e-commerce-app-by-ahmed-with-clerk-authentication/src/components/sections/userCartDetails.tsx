@@ -1,177 +1,215 @@
 "use client";
-import { cartActions } from "@/app/store/slice/cartSlice";
-import { RootState } from "@/app/store/store";
-import { Trash2 } from "lucide-react";
 import Image from "next/image";
-import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import Quantity from "./Quantity";
+import { ShoppingBag, Trash2 } from "lucide-react";
+import { toast } from "react-hot-toast";
+import { RootState } from "@/app/store/store";
+import type { AppDispatch } from "@/app/store/store";
+import type { CartRow } from "@/app/store/slice/cartSlice";
 import { client } from "@/lib/sanityClient";
-import { useRouter } from "next/navigation";
+import { refreshCart, removeLine, setLineQuantity } from "@/lib/cartClient";
+import { MAX_QTY, effectivePrice, money, sizeLabel } from "@/lib/shop";
+import QuantityStepper from "../ui/QuantityStepper";
+import { CartSkeleton, LoadingRegion } from "../ui/skeleton";
+import OrderSummary from "./allShoppingDetails";
 
-const getProductDataFromSanity = async () => {
-  const res = await client.fetch(`*[_type == 'product']{
-    'image': image.asset->url,
-    id,
-  }`);
-  return res;
+type Meta = { id: string; price: number; salePrice?: number | null; stock?: number | null; image?: string | null };
+
+export type CartLine = {
+  row: CartRow;
+  unit: number;
+  total: number;
+  image?: string | null;
+  max: number;
+  /** product no longer exists in the catalogue */
+  unavailable: boolean;
+  lowStock: boolean;
 };
 
-const getProductsById = async (arr: Array<any>) => {
-  const required = await getProductDataFromSanity();
-  const mergedArray = Object.values(arr).map((item: any) => {
-    if (item.hasOwnProperty("product_id")) {
-      const matchingImage = required.find(
-        (obj: any) => obj.id === item.product_id
-      );
-      if (matchingImage) {
-        return { ...item, image: matchingImage.image };
-      }
+const UserCartDetails = () => {
+  const dispatch = useDispatch<AppDispatch>();
+  const rows = useSelector((s: RootState) => s.cart.anItem);
+  const loaded = useSelector((s: RootState) => s.cart.loaded);
+  const [meta, setMeta] = useState<Record<string, Meta> | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setFailed(false);
+    if (!(await refreshCart(dispatch))) setFailed(true);
+  }, [dispatch]);
+
+  // Proper refetch on mount (replaces the old reload hack).
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const ids = useMemo(() => Array.from(new Set(rows.map((r) => r.product_id))).sort().join(","), [rows]);
+  useEffect(() => {
+    if (!ids) {
+      setMeta({});
+      return;
     }
-    return item;
+    let live = true;
+    client
+      .fetch(
+        `*[_type=='product' && id in $ids]{id, price, salePrice, stock, 'image': image.asset->url}`,
+        { ids: ids.split(",") }
+      )
+      .then((list: Meta[]) => live && setMeta(Object.fromEntries(list.map((m) => [m.id, m]))))
+      .catch(() => live && setMeta((m) => m ?? {}));
+    return () => {
+      live = false;
+    };
+  }, [ids]);
+
+  const metaReady = meta !== null;
+  const lines: CartLine[] = rows.map((row) => {
+    const m = meta?.[row.product_id];
+    const unit = m ? effectivePrice(m) : row.quantity ? row.price / row.quantity : row.price;
+    const cap = typeof m?.stock === "number" ? Math.max(1, Math.min(MAX_QTY, m.stock)) : MAX_QTY;
+    return {
+      row,
+      unit,
+      total: unit * row.quantity,
+      image: m?.image,
+      max: cap,
+      unavailable: metaReady && meta !== null && Object.keys(meta).length > 0 && !m,
+      lowStock: typeof m?.stock === "number" && row.quantity > m.stock,
+    };
   });
-  return mergedArray;
-};
 
-const UserCartDetails = ({ uid, router }: any) => {
-  const dispatch = useDispatch();
-  const itemsAdd = useSelector((state: RootState) => state.cart.anItem);
-  const itemsInitial = useSelector((state: RootState) => state.cart.items);
-  const [cartArr, setCartArr] = useState<any>([]);
-  const [refreshFlag, setRefreshFlag] = useState(false);
-  const isMountedRef = useRef(true);
-  const [count, setCount] = useState(0);
+  const changeQty = async (l: CartLine, qty: number) => {
+    setBusy(l.row.product_id);
+    const ok = await setLineQuantity(dispatch, rows, l.row, qty, l.unit);
+    setBusy(null);
+    if (!ok) toast.error("Couldn't update quantity. Please try again.");
+  };
 
-  const handleDelete = (data: any) => {
-    dispatch(
-      cartActions.addToCart({
-        methd: "delete",
-        product: data,
-        quantity: 0,
-      })
+  const remove = async (l: CartLine) => {
+    setBusy(l.row.product_id);
+    const ok = await removeLine(dispatch, rows, l.row);
+    setBusy(null);
+    if (ok) toast.success(`Removed ${l.row.productname}`, { id: `rm-${l.row.product_id}` });
+    else toast.error("Couldn't remove the item. Please try again.");
+  };
+
+  if (failed && !loaded) {
+    return (
+      <div role="alert" className="rounded-2xl border border-gray-200 p-10 text-center">
+        <p className="font-semibold">We couldn&apos;t load your cart.</p>
+        <button
+          onClick={load}
+          className="mt-4 rounded-full bg-gray-900 px-5 py-2 text-sm font-medium text-white hover:bg-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2"
+        >
+          Try again
+        </button>
+      </div>
     );
-    let reloadCount = Number(localStorage.getItem("reloadCount")) || 0;
-    if (reloadCount > 1) {
-      localStorage.setItem("reloadCount", String((reloadCount = 1)));
-      setCount(reloadCount);
-    }
-    //  setCount(reloadCount);
-    setRefreshFlag(true);
-  };
+  }
 
-  const AllProducts = async () => {
-    try {
-      const required = await getProductsById(itemsAdd);
-      const mergedArray = required.map((item: any) => {
-        if (item.hasOwnProperty("product_id")) {
-          const matchingImage = required.find(
-            (obj: any) => obj.id === item.product_id
-          );
-          if (matchingImage) {
-            return { ...item, image: matchingImage.image };
-          }
-        }
-        return item;
-      });
-      setCartArr([...mergedArray]);
-    } catch (error) {
-      console.error("Error getting cart items:", error);
-    }
-  };
+  if (!loaded || (rows.length > 0 && !metaReady)) {
+    return (
+      <LoadingRegion label="Loading your cart…">
+        <CartSkeleton />
+      </LoadingRegion>
+    );
+  }
 
-  useEffect(() => {
-    let reloadCount = Number(localStorage.getItem("reloadCount")) || 0;
-    setCount(reloadCount);
-    // if (reloadCount > 1) {
-    localStorage.setItem("reloadCount", String(reloadCount + 1));
-    // }
-    setRefreshFlag(true);
-  }, []);
-
-  useEffect(() => {
-    console.log(count, refreshFlag);
-    if (refreshFlag && count == 1) {
-      setTimeout(() => {
-        setRefreshFlag(false);
-        window.location.reload();
-      }, 100);
-    }
-  }, [refreshFlag, count]);
-
-  useEffect(() => {
-    AllProducts();
-  }, [itemsAdd]);
-
-  useEffect(() => {
-    // const savedCartArr = JSON.parse(localStorage.getItem("cartArr") || "[]");
-    // if (savedCartArr.length === 0) {
-    //   setCartArr([...itemsInitial]);
-    //   localStorage.setItem("cartArr", JSON.stringify(itemsInitial));
-    // } else {
-    //   setCartArr(savedCartArr);
-    // }
-
-    setCartArr([...itemsInitial]);
-  }, []);
-
-  // useEffect(() => {
-  //   localStorage.setItem("cartArr", JSON.stringify(cartArr));
-  // }, [cartArr]);
+  if (rows.length === 0) {
+    return (
+      <div className="rounded-2xl border border-dashed border-gray-300 px-6 py-20 text-center">
+        <ShoppingBag className="mx-auto h-12 w-12 text-gray-400" aria-hidden="true" />
+        <h2 className="mt-4 text-xl font-bold">Your cart is empty</h2>
+        <p className="mt-1 text-gray-600">Find something you like and it will show up here.</p>
+        <Link
+          href="/allProducts"
+          className="mt-6 inline-flex rounded-full bg-gray-900 px-6 py-3 text-sm font-medium text-white hover:bg-gray-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2"
+        >
+          Start shopping
+        </Link>
+      </div>
+    );
+  }
 
   return (
-    <>
-      <div>
-        {cartArr
-          ? cartArr.map((data: any) => {
-              return (
-                <div
-                  key={!itemsAdd ? data.id : data.product_id}
-                  className="flex flex-col lg:flex-row"
-                >
-                  <div className="my-6 mx-5 ">
-                    <Image
-                      className="rounded h-52 w-40"
-                      key={!itemsAdd ? data.id : data.product_id}
-                      src={data.image}
-                      alt={!itemsAdd ? data.name : data.productname}
-                      width={150}
-                      height={150}
-                      loader={({ src, width, quality }) =>
-                        `${src}?w=${width}&q=${quality || 75}`
-                      }
-                    />
+    <div className="grid items-start gap-8 lg:grid-cols-[1fr_380px]">
+      <ul className="space-y-4" aria-label="Items in your cart">
+        {lines.map((l) => {
+          const pending = busy === l.row.product_id;
+          return (
+            <li
+              key={l.row.product_id}
+              aria-busy={pending}
+              className={`flex gap-4 rounded-2xl border border-gray-200 p-3 transition sm:p-4 ${pending ? "opacity-60" : ""}`}
+            >
+              <Link
+                href={`/allProducts/${l.row.product_id}`}
+                className="relative h-32 w-24 shrink-0 overflow-hidden rounded-xl bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 sm:h-40 sm:w-32"
+              >
+                {l.image && (
+                  <Image
+                    src={l.image}
+                    alt={l.row.productname}
+                    fill
+                    sizes="128px"
+                    className="object-cover object-top"
+                  />
+                )}
+              </Link>
+              <div className="flex min-w-0 flex-1 flex-col">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <Link
+                      href={`/allProducts/${l.row.product_id}`}
+                      className="line-clamp-2 font-semibold text-gray-900 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900"
+                    >
+                      {l.row.productname}
+                    </Link>
+                    <p className="mt-0.5 text-sm capitalize text-gray-500">
+                      {[l.row.type, l.row.size ? `Size ${sizeLabel(l.row.size)}` : ""].filter(Boolean).join(" · ")}
+                    </p>
+                    <p className="mt-0.5 text-sm text-gray-600">{money(l.unit)} each</p>
                   </div>
-                  <div className="flex lg:gap-x-56 mt-4 flex-row">
-                    <div className="text-lg">
-                      <h1 className="mb-5 font-sans font-semibold">
-                        {!itemsAdd ? data.name : data.productname}
-                      </h1>
-                      <p className="mb-5 text-gray-500">{data.type}</p>
-                      <h2 className="mb-5 font-bold text-black">
-                        Working Estimation
-                      </h2>
-                      <h2 className="mb-5 font-bold text-yellow-400">
-                        5 Working Days
-                      </h2>
-                      <h2 className="font-bold">$ {data.price}</h2>
-                    </div>
-                    <div className="">
-                      <Trash2
-                        onClick={() => handleDelete(data)}
-                        className=" mb-44 lg:mb-36 ml-[70px] h-8 w-8 hover:shadow-2xl hover:scale-110"
-                      />
-                      <Quantity
-                        productId={!itemsAdd ? data.id : data.product_id}
-                        quantity={data.quantity}
-                      />
-                    </div>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => remove(l)}
+                    disabled={pending}
+                    aria-label={`Remove ${l.row.productname} from cart`}
+                    className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-gray-500 transition hover:bg-red-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 disabled:opacity-50"
+                  >
+                    <Trash2 className="h-5 w-5" aria-hidden="true" />
+                  </button>
                 </div>
-              );
-            })
-          : "Your shopping bag is empty"}
-      </div>
-    </>
+                {l.unavailable && (
+                  <p role="alert" className="mt-2 text-sm font-medium text-red-600">
+                    No longer available. Please remove it to check out.
+                  </p>
+                )}
+                {l.lowStock && !l.unavailable && (
+                  <p className="mt-2 text-sm font-medium text-amber-800">
+                    Only {l.max} in stock. Reduce the quantity to check out.
+                  </p>
+                )}
+                <div className="mt-auto flex items-center justify-between gap-3 pt-3">
+                  <QuantityStepper
+                    value={l.row.quantity}
+                    max={l.max}
+                    disabled={pending}
+                    label={`Quantity of ${l.row.productname}`}
+                    onChange={(q) => changeQty(l, q)}
+                  />
+                  <p className="text-lg font-bold tabular-nums">{money(l.total)}</p>
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <OrderSummary lines={lines} disabled={busy !== null} />
+    </div>
   );
 };
 

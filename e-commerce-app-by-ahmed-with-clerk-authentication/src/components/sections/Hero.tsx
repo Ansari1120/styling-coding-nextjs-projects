@@ -19,7 +19,7 @@ const Hero = () => {
           </h1>
           <p className="mt-5 max-w-lg text-lg leading-7 text-gray-600">
             Anyone can beat you, but no one can beat your outfit as long as you
-            wear Dine outfits.
+            wear Threadvale.
           </p>
           <Link
             href="/allProducts"
@@ -45,7 +45,7 @@ const Hero = () => {
           <Image
             className="rounded-full bg-pink-100"
             src="/header.webp"
-            alt="Model wearing the new Dine Market collection"
+            alt="Model wearing the new Threadvale collection"
             width={900}
             height={900}
             priority

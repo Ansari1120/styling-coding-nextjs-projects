@@ -4,7 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Menu, ShoppingCart, ChevronRight } from "lucide-react";
+import { Menu, ShoppingCart, ChevronRight, Heart } from "lucide-react";
+import { useWishlist } from "@/lib/shopperStore";
 import { SignedIn, SignedOut, UserButton, useAuth } from "@clerk/nextjs";
 import {
   NavigationMenu,
@@ -23,8 +24,8 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { RootState } from "@/app/store/store";
-import { getMethod } from "@/app/api/calls";
-import { cartActions } from "@/app/store/slice/cartSlice";
+import type { AppDispatch } from "@/app/store/store";
+import { refreshCart } from "@/lib/cartClient";
 import type { NavRow } from "@/lib/seo";
 import SearchBox from "./SearchBox";
 
@@ -42,31 +43,18 @@ const linkBase =
   "rounded-md px-3 py-2 text-sm font-medium text-gray-700 transition-colors hover:bg-gray-100 hover:text-gray-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900";
 
 const Navbar = ({ nav = [] }: { nav?: NavRow[] }) => {
-  const { userId } = useAuth();
+  const { userId, isLoaded } = useAuth();
+  const wishCount = useWishlist().items.length;
   const cartValue = useSelector((state: RootState) => state.cart.totalQuantity);
-  const dispatch = useDispatch();
+  const dispatch = useDispatch<AppDispatch>();
   const pathname = usePathname();
   const [sheetOpen, setSheetOpen] = useState(false);
 
-  const updateStateItemsUsingPostGresSql = async () => {
-    if (userId) {
-      const cartItems = await getMethod();
-      const filterUserProducts = cartItems.filter(
-        (data: any) => data.user_id === userId
-      );
-      dispatch(
-        cartActions.addToCart({
-          anItem: filterUserProducts,
-          product: {},
-          quantity: 0,
-        })
-      );
-    }
-  };
-
   useEffect(() => {
-    updateStateItemsUsingPostGresSql();
-  }, []);
+    if (!isLoaded) return;
+    // Signed-in user or guest: the API returns only this shopper's rows.
+    refreshCart(dispatch);
+  }, [isLoaded, userId, pathname]);
 
   // Dropdown data: distinct product types per category (server-fetched; empty = graceful fallback)
   const { types, allTypes, onSale } = useMemo(() => {
@@ -133,14 +121,15 @@ const Navbar = ({ nav = [] }: { nav?: NavRow[] }) => {
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
         <Link
           href="/"
-          aria-label="Dine Market home"
+          aria-label="Threadvale home"
           className="mr-2 shrink-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900"
         >
           <Image
             className="h-9 w-auto object-contain"
-            src="/Logo.webp"
-            alt="Dine Market"
-            width={130}
+            src="/logo.svg"
+            unoptimized
+            alt="Threadvale"
+            width={142}
             height={36}
             priority
           />
@@ -210,6 +199,18 @@ const Navbar = ({ nav = [] }: { nav?: NavRow[] }) => {
 
         <div className="ml-auto flex items-center gap-2 sm:gap-3">
           <SearchBox items={nav} className="hidden w-48 md:block xl:w-64" />
+          <Link
+            href="/wishlist"
+            aria-label={`Wishlist, ${wishCount} item${wishCount === 1 ? "" : "s"}`}
+            className="relative hidden h-10 w-10 items-center justify-center rounded-full text-gray-900 transition hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 sm:inline-flex"
+          >
+            <Heart className="h-5 w-5" aria-hidden="true" />
+            {wishCount > 0 && (
+              <span aria-hidden="true" className="absolute -right-1 -top-1 flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-gray-900 px-1 text-[11px] font-bold leading-none text-white">
+                {wishCount}
+              </span>
+            )}
+          </Link>
           <CartLink />
           <div className="hidden items-center gap-2 md:flex">
             <SignedOut>
@@ -257,7 +258,8 @@ const Navbar = ({ nav = [] }: { nav?: NavRow[] }) => {
                       { label: "Home", href: "/" },
                       ...tabs.map((t) => ({ label: t.label, href: t.href })),
                       ...(onSale ? [{ label: "Sale", href: "/allProducts?sale=1" }] : []),
-                      { label: "Cart", href: "/userCart" },
+                      { label: wishCount ? `Wishlist (${wishCount})` : "Wishlist", href: "/wishlist" },
+                      { label: cartValue ? `Cart (${cartValue})` : "Cart", href: "/userCart" },
                     ].map((l) => (
                       <li key={l.href}>
                         <Link
@@ -277,14 +279,14 @@ const Navbar = ({ nav = [] }: { nav?: NavRow[] }) => {
                     <Link
                       href="/sign-in"
                       onClick={() => setSheetOpen(false)}
-                      className="flex-1 rounded-full border px-4 py-2 text-center text-sm font-medium"
+                      className="flex-1 rounded-full border px-4 py-2 text-center text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900"
                     >
                       Sign in
                     </Link>
                     <Link
                       href="/sign-up"
                       onClick={() => setSheetOpen(false)}
-                      className="flex-1 rounded-full bg-gray-900 px-4 py-2 text-center text-sm font-medium text-white"
+                      className="flex-1 rounded-full bg-gray-900 px-4 py-2 text-center text-sm font-medium text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-900 focus-visible:ring-offset-2"
                     >
                       Sign up
                     </Link>

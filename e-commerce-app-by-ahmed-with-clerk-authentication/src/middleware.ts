@@ -1,8 +1,9 @@
 import { authMiddleware } from "@clerk/nextjs";
 
-// Catalogue, auth pages, checkout result pages, SEO files, the public AI chat and the
-// Stripe webhook are public. /userCart, /studio, /api/add, /api/stripe-session and
-// /api/ai/describe stay protected (and the API routes re-check auth themselves).
+// Catalogue, auth pages, the cart, checkout, checkout result pages, SEO files, the public
+// AI chat and the Stripe webhook are public so guests can shop. The cart and checkout API
+// routes identify the shopper themselves (Clerk user or guest cookie, see lib/cartOwner).
+// /studio and /api/ai/describe stay protected.
 export default authMiddleware({
   publicRoutes: [
     "/",
@@ -11,6 +12,12 @@ export default authMiddleware({
     "/search(.*)",
     "/success",
     "/cancel",
+    "/userCart",
+    "/wishlist",
+    "/api/add",
+    "/api/stripe-session",
+    "/api/guest",
+    "/api/newsletter(.*)",
     "/sign-in(.*)",
     "/sign-up(.*)",
     "/api/stripe-webhook",
