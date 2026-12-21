@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import axios from "axios";
 import Link from "next/link";
 import FormattedHTML from "./FormattedHtml";
-import { Toaster, toast } from "react-hot-toast";
+import { toast } from "react-hot-toast";
 
 const PublicPostCard = (props: any) => {
   const { data } = props;
@@ -34,19 +34,19 @@ const PublicPostCard = (props: any) => {
     const updatedData = { ...data }; // single blog data
     const newLikedState = !liked; // Toggle liked state
     e.preventDefault();
-    if (newLikedState && updatedData.blogLikes >= 1) {
-      updatedData.blogLikes -= 1;
-    } else {
-      updatedData.blogLikes += 1;
-    }
-    setLiked((prev: any) => !prev);
+    updatedData.blogLikes = Math.max(
+      0,
+      (updatedData.blogLikes ?? 0) + (newLikedState ? 1 : -1)
+    );
     setLiked(newLikedState); // Update liked state
 
     try {
       axios
-        .patch(`http://localhost:3000/api/post/${data.id}`, updatedData)
+        .patch(`${process.env.BASE_URL}/api/post/${data.id}`, updatedData)
         .then(() => {
-          toast.success("Liked !", { id: data?.user?.id });
+          toast.success(newLikedState ? "Liked!" : "Like removed", {
+            id: `like-${data.id}`,
+          });
           router.refresh();
           const likedPosts = JSON.parse(
             localStorage.getItem("likedPosts") || "[]"
@@ -70,7 +70,6 @@ const PublicPostCard = (props: any) => {
     "https://thumbs.dreamstime.com/b/default-avatar-profile-icon-vector-social-media-user-image-182145777.jpg";
   return (
     <article className="group relative flex w-full flex-col overflow-hidden rounded-xl border bg-card shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-      <Toaster />
       <div className="relative aspect-[16/9] w-full overflow-hidden bg-muted">
         {data.imageSrc ? (
           <Image

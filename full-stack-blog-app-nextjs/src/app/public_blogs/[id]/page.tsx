@@ -6,7 +6,9 @@ import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { redirect, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Toaster, toast } from "react-hot-toast";
+import { toast } from "react-hot-toast";
+import { ArticleSkeleton } from "@/app/components/skeletons";
+import ReaderTools from "@/app/components/ReaderTools";
 
 interface blogTypes {
   id: string;
@@ -36,6 +38,7 @@ export default function Page({ params }: { params: { id: string } }) {
     commenterName: session?.user?.name,
   });
   const [loading, setLoading] = useState(false);
+  const isGuest = (session?.user as any)?.isGuest === true;
   const dateOptions: any = {
     year: "numeric",
     month: "long",
@@ -60,7 +63,7 @@ export default function Page({ params }: { params: { id: string } }) {
       commenterName: session?.user?.name,
     };
     await axios
-      .post(`http://localhost:3000/api/comment`, updatedComment)
+      .post(`${process.env.BASE_URL}/api/comment`, updatedComment)
       .then(() => {
         toast.success("Your Comment Added Sucessfully ");
       })
@@ -85,7 +88,8 @@ export default function Page({ params }: { params: { id: string } }) {
       setBlogs({ ...res.data });
     }
     getSingleBlog();
-  }, [blogs.comments]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [params.id, blogs.comments]);
 
   if (status === "unauthenticated") {
     return redirect("/login");
@@ -97,7 +101,6 @@ export default function Page({ params }: { params: { id: string } }) {
     <>
       {blogs.title.length > 0 ? (
         <main className="page-narrow">
-          <Toaster />
           <Link
             href="/public_blogs"
             className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground"
@@ -120,6 +123,7 @@ export default function Page({ params }: { params: { id: string } }) {
                 />
               )}
             </header>
+            <ReaderTools html={blogs.description} title={blogs.title} />
             <div className="mt-8">
               <FormattedHTML content={blogs.description} />
             </div>
@@ -133,6 +137,17 @@ export default function Page({ params }: { params: { id: string } }) {
               {blogs.comments.length}{" "}
               {(blogs.comments as any[]).length === 1 ? "Comment" : "Comments"}
             </h2>
+            {isGuest ? (
+              <p className="surface mt-5 p-4 text-sm text-muted-foreground">
+                <Link
+                  href="/register"
+                  className="font-medium text-primary underline-offset-4 hover:underline"
+                >
+                  Sign in to comment
+                </Link>{" "}
+                — guests can read but not comment or like.
+              </p>
+            ) : (
             <form className="mt-5" onSubmit={onSubmit}>
               <label htmlFor="comment" className="sr-only">
                 Your comment
@@ -162,6 +177,7 @@ export default function Page({ params }: { params: { id: string } }) {
                 )}
               </button>
             </form>
+            )}
 
             <ul className="mt-8 space-y-4">
               {blogs.comments.map((x: any) => {
@@ -189,13 +205,7 @@ export default function Page({ params }: { params: { id: string } }) {
           </section>
         </main>
       ) : (
-        <div
-          className="flex justify-center py-32"
-          role="status"
-          aria-label="Loading post"
-        >
-          <span className="spinner spinner-lg text-primary" />
-        </div>
+        <ArticleSkeleton />
       )}
     </>
   );

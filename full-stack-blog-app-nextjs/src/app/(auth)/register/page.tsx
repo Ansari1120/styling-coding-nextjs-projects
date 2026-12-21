@@ -2,11 +2,15 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import axios from "axios";
-import { useRouter } from "next/navigation";
+import { useRouter, redirect } from "next/navigation";
+import { toast } from "react-hot-toast";
+import { useSession } from "next-auth/react";
 import AuthShell from "@/app/components/AuthShell";
+import GuestButton from "../GuestButton";
 
 export default function Register() {
   const router = useRouter();
+  const { data: status }: any = useSession(); // Use the useSession hook
   const [cridentials, setCridentials] = useState({
     name: "",
     email: "",
@@ -18,7 +22,13 @@ export default function Register() {
   const submitForm = () => {
     setLoading(true);
     if (cridentials.email.includes("admin")) {
-      return alert("user other keywords for email !");
+      setLoading(false);
+      return toast(
+        "You Cannot Add keyword admin in Your Email.\n\nKindly Use Another Keyword ⚠",
+        {
+          duration: 6000,
+        }
+      );
     }
     axios
       .post("/api/auth/register", cridentials)
@@ -42,6 +52,9 @@ export default function Register() {
       submitForm();
     }
   };
+  if (status === "authenticated") {
+    return redirect("/");
+  }
   return (
     <AuthShell
       title="Create your account"
@@ -64,7 +77,7 @@ export default function Register() {
           </label>
           <input
             id="reg-name"
-            className="input"
+            className="input h-11 text-base sm:text-sm"
             type="text"
             placeholder="User Name"
             autoComplete="username"
@@ -89,7 +102,7 @@ export default function Register() {
           </label>
           <input
             id="reg-email"
-            className="input"
+            className="input h-11 text-base sm:text-sm"
             type="email"
             placeholder="Email"
             autoComplete="email"
@@ -114,7 +127,7 @@ export default function Register() {
           </label>
           <input
             id="reg-password"
-            className="input"
+            className="input h-11 text-base sm:text-sm"
             type="password"
             placeholder="Password"
             autoComplete="new-password"
@@ -139,7 +152,7 @@ export default function Register() {
           </label>
           <input
             id="reg-confirm"
-            className="input"
+            className="input h-11 text-base sm:text-sm"
             type="password"
             placeholder="Confirm Password"
             autoComplete="new-password"
@@ -156,7 +169,7 @@ export default function Register() {
           disabled={loading ? true : false}
           onClick={submitForm}
           type="button"
-          className="btn btn-primary w-full"
+          className="btn btn-primary h-11 w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2"
         >
           {loading ? (
             <>
@@ -167,6 +180,7 @@ export default function Register() {
           )}
         </button>
       </form>
+      <GuestButton />
     </AuthShell>
   );
 }

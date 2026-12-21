@@ -1,4 +1,5 @@
 "use client";
+import { PostGridSkeleton } from "@/app/components/skeletons";
 import React, { useEffect, useRef, useState } from "react";
 import PublicList from "../components/PublicPostList";
 import axios from "axios";
@@ -61,7 +62,8 @@ const PublicBlogs = () => {
     };
 
     fetchData();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentPage, currentOrder]);
 
   useEffect(() => {
     // Attach the click event listener
@@ -71,6 +73,7 @@ const PublicBlogs = () => {
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (status === "unauthenticated") {
@@ -143,22 +146,7 @@ const PublicBlogs = () => {
         {posts.data.length > 0 ? (
           <PublicList posts={posts.data} />
         ) : (
-          <div
-            className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"
-            role="status"
-            aria-label="Loading posts"
-          >
-            {[0, 1, 2].map((i) => (
-              <div key={i} className="surface overflow-hidden">
-                <div className="skeleton aspect-[16/9] w-full rounded-none" />
-                <div className="space-y-2 p-4">
-                  <div className="skeleton h-5 w-3/4" />
-                  <div className="skeleton h-4 w-full" />
-                  <div className="skeleton h-4 w-2/3" />
-                </div>
-              </div>
-            ))}
-          </div>
+          <PostGridSkeleton />
         )}
       </div>
       <PaginationBar

@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import FormattedHTML from "@/app/components/FormattedHtml";
+import ReaderTools from "@/app/components/ReaderTools";
 import { SITE_NAME, SITE_URL, excerpt, getPostById, sanitizePostHtml } from "@/lib/site";
 
-export const revalidate = 300;
+// Rendered on demand: these pages read request params and live DB data, so they must not be prerendered/ISR-cached.
+export const dynamic = "force-dynamic";
 
 type Props = { params: { id: string } };
 
@@ -56,7 +58,7 @@ export default async function BlogPost({ params }: Props) {
   };
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-12">
+    <main id="main" className="mx-auto max-w-3xl px-4 py-12">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
@@ -69,6 +71,7 @@ export default async function BlogPost({ params }: Props) {
             {new Date(post.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}
           </time>
         </p>
+        <ReaderTools html={post.description ?? ""} title={post.title || undefined} />
         <div className="mt-6 text-lg leading-relaxed">
           <FormattedHTML content={sanitizePostHtml(post.description)} />
         </div>

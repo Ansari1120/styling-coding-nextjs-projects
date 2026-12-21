@@ -1,8 +1,11 @@
 "use client";
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 
 const Modal = ({ children, openModal, setOpenModal }: any) => {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   useEffect(() => {
     if (!openModal) return;
     const onKey = (e: KeyboardEvent) => {
@@ -17,9 +20,11 @@ const Modal = ({ children, openModal, setOpenModal }: any) => {
     };
   }, [openModal, setOpenModal]);
 
-  if (!openModal) return null;
+  if (!openModal || !mounted) return null;
 
-  return (
+  // Rendered in <body>: a parent with backdrop-filter (the sticky header) would otherwise
+  // become the containing block for position:fixed and clip the dialog.
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-zinc-950/50 p-0 backdrop-blur-sm sm:items-center sm:p-6"
       onMouseDown={(e) => {
@@ -41,7 +46,8 @@ const Modal = ({ children, openModal, setOpenModal }: any) => {
         </button>
         <div className="overflow-y-auto p-5 sm:p-6">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 

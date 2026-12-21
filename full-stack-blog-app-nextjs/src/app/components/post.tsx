@@ -8,7 +8,8 @@ import { Trash2, FileEdit, ExternalLink, ImageOff } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import ImageUpload from "./ImageUpload";
-import BASE_URL from "@/lib/URL";
+import ReactQuill from "react-quill";
+import "react-quill/dist/quill.snow.css";
 import FormattedHTML from "./FormattedHtml";
 interface userType {
   title: string;
@@ -32,6 +33,20 @@ const Post = (props: any) => {
     blogLikes: 0,
   });
   const [openModalDelete, setOpenModalDelete] = useState(false);
+  const modules = {
+    toolbar: [
+      [{ header: [1, 2, 3, 4, 5, 6, false] }],
+      ["bold", "italic", "underline", "strike"],
+      [{ list: "ordered" }, { list: "bullet" }],
+      [{ script: "sub" }, { script: "super" }], // superscript/subscript
+      [{ indent: "-1" }, { indent: "+1" }], // outdent/indent
+      [{ color: [] }, { background: [] }], // dropdown with defaults from theme
+      [{ font: [] }],
+      [{ align: [] }],
+      ["link", "image"], // Add link and image controls
+      ["clean"], // Remove formatting button
+    ],
+  };
   const handleSubmit = (e: any) => {
     e.preventDefault();
     toast.loading("Editing Post please wait.... 🚀", { id: post.id });
@@ -58,6 +73,13 @@ const Post = (props: any) => {
         setOpenModalDelete(false);
         router.refresh();
       });
+  };
+
+  const handleEditorChange = (content: string) => {
+    setPostToEdit((prevValues) => ({
+      ...prevValues,
+      description: content,
+    }));
   };
 
   const setCustomValue = (id: any, value: any) => {
@@ -153,23 +175,14 @@ const Post = (props: any) => {
                   }));
                 }}
               />
-              <label htmlFor={`edit-desc-${post.id}`} className="label">
-                Description
-              </label>
-              <textarea
-                id={`edit-desc-${post.id}`}
-                rows={6}
-                placeholder="description"
-                name="Description"
-                className="input mb-4"
-                value={postToEdit.description || ""}
-                onChange={(e) => {
-                  setPostToEdit((prevState: any) => ({
-                    ...prevState,
-                    description: e.target.value,
-                  }));
-                }}
-              />
+              <span className="label">Description</span>
+              <div className="quill-wrap mb-4">
+                <ReactQuill
+                  modules={modules}
+                  value={postToEdit.description || ""}
+                  onChange={handleEditorChange}
+                />
+              </div>
               <div className="flex justify-end gap-2">
                 <button
                   type="button"

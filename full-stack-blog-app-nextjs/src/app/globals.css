@@ -138,7 +138,7 @@
     @apply h-8 w-8 border-[3px];
   }
   .skeleton {
-    @apply animate-pulse rounded-lg bg-zinc-200/80;
+    @apply animate-pulse rounded-lg bg-zinc-200/80 motion-reduce:animate-none;
   }
 }
 
@@ -246,4 +246,134 @@
 .quill-wrap .ql-editor.ql-blank::before {
   color: hsl(240 4% 38%);
   font-style: normal;
+}
+
+/* ------------------------------------------------------------------ */
+/* Public site (marketing) additions                                   */
+/* ------------------------------------------------------------------ */
+.site-skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 60;
+  border-radius: 0.5rem;
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+  padding: 0.5rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  transition: top 0.15s;
+}
+.site-skip-link:focus {
+  top: 0.75rem;
+}
+.site-hero-bg {
+  background:
+    radial-gradient(60rem 28rem at 50% -10%, hsl(243 90% 94%) 0%, transparent 70%),
+    linear-gradient(180deg, hsl(244 100% 98%) 0%, hsl(var(--background)) 100%);
+}
+.site-gradient-text {
+  background: linear-gradient(90deg, hsl(243 75% 52%), hsl(268 70% 55%));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.site-mock-glow {
+  position: absolute;
+  inset: 8% 4% -6% 4%;
+  border-radius: 2rem;
+  background: linear-gradient(120deg, hsl(243 75% 70% / 0.35), hsl(268 70% 70% / 0.3));
+  filter: blur(40px);
+}
+.site-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.site-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 25px -12px rgb(79 70 229 / 0.25);
+}
+.site-cta {
+  background:
+    radial-gradient(40rem 16rem at 80% 0%, hsl(268 70% 55% / 0.6), transparent 70%),
+    linear-gradient(135deg, hsl(243 75% 52%), hsl(243 70% 42%));
+  box-shadow: 0 20px 40px -20px rgb(67 56 202 / 0.6);
+}
+.site-faq summary::-webkit-details-marker {
+  display: none;
+}
+.site-faq-icon {
+  position: relative;
+  height: 0.875rem;
+  width: 0.875rem;
+  flex-shrink: 0;
+}
+.site-faq-icon::before,
+.site-faq-icon::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 100%;
+  height: 2px;
+  margin-top: -1px;
+  background: hsl(var(--muted-foreground));
+  transition: transform 0.2s;
+}
+.site-faq-icon::after {
+  transform: rotate(90deg);
+}
+.site-faq[open] .site-faq-icon::after {
+  transform: rotate(0deg);
+}
+.site-menu-panel {
+  animation: site-fade-in 0.15s ease-out;
+}
+@keyframes site-fade-in {
+  from { opacity: 0; transform: translateY(-4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.site-legal section {
+  scroll-margin-top: 6rem;
+  margin-bottom: 2.25rem;
+}
+.site-legal h2 {
+  font-size: 1.375rem;
+  font-weight: 600;
+  margin-bottom: 0.75rem;
+  color: hsl(var(--foreground));
+}
+.site-legal p,
+.site-legal li {
+  line-height: 1.75;
+  color: hsl(240 5% 28%);
+}
+.site-legal p + p,
+.site-legal p + ul,
+.site-legal ul + p {
+  margin-top: 0.85rem;
+}
+.site-legal ul {
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+.site-legal li + li {
+  margin-top: 0.5rem;
+}
+.site-legal strong {
+  color: hsl(var(--foreground));
+  font-weight: 600;
+}
+.site-legal a {
+  color: hsl(var(--primary));
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.site-toc a {
+  display: block;
+  padding: 0.125rem 0;
+}
+@media (max-width: 1023px) {
+  .site-toc {
+    columns: 2;
+  }
 }

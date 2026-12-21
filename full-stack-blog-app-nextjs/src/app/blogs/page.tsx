@@ -5,11 +5,13 @@ import { getServerSession } from "next-auth";
 import { options } from "../api/auth/[...nextauth]/options";
 import { redirect } from "next/navigation";
 import axios from "axios";
-import BASE_URL from "@/lib/URL";
 
 async function getPosts() {
   try {
-    const response = await axios.get(`${BASE_URL}/api/post`);
+    const session = await getServerSession(options);
+    const response = await axios.get(
+      `${process.env.BASE_URL}/api/post?user=${session?.user?.name}`
+    );
     return response.data;
   } catch (error) {
     return []; // Return an empty array or handle the error case accordingly

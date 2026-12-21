@@ -1,6 +1,7 @@
 import prisma from "@/lib/prismaClient";
+import { User } from "@/model/userModel";
 import { NextRequest, NextResponse } from "next/server";
-import { NextApiRequest, NextApiResponse } from "next";
+import { parse } from "url";
 
 export const POST = async (req: NextRequest) => {
   try {
@@ -27,9 +28,25 @@ export const POST = async (req: NextRequest) => {
   }
 };
 
-export const GET = async () => {
+export const GET = async (req: NextRequest) => {
   try {
-    const newPost = await prisma.post.findMany();
+    const parsedUrl = parse(req.url, true);
+    const user: any = parsedUrl.query.user;
+    if (!user) {
+      return NextResponse.json(
+        {
+          message: "Please Enter Your Admin Id To see Your Added Blogs",
+        },
+        {
+          status: 204,
+        }
+      );
+    }
+    const newPost = await prisma.post.findMany({
+      where: {
+        authorName: user,
+      },
+    });
 
     return NextResponse.json(newPost);
   } catch (error) {

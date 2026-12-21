@@ -2,7 +2,6 @@ import { connect } from "@/lib/mongo.config";
 import { NextRequest, NextResponse } from "next/server";
 import vine, { errors } from "@vinejs/vine";
 import { registerSchema } from "@/validator/authSchema";
-import JSONAPIJSONAPIErrorReporter from "@/validator/errorReport";
 import bcrypt from "bcryptjs";
 import { User } from "@/model/userModel";
 

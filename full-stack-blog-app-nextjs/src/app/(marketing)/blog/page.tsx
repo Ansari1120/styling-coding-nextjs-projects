@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SITE_URL, excerpt, getPublicPosts } from "@/lib/site";
 
-export const revalidate = 300;
+// Rendered on demand: these pages read request params and live DB data, so they must not be prerendered/ISR-cached.
+export const dynamic = "force-dynamic";
 
 type Props = { searchParams: { page?: string } };
 
@@ -25,7 +26,7 @@ export default async function BlogIndex({ searchParams }: Props) {
   const { posts, totalPages } = await getPublicPosts(page);
 
   return (
-    <main className="mx-auto max-w-3xl px-4 py-12">
+    <main id="main" className="mx-auto max-w-3xl px-4 py-12">
       <h1 className="mb-8 text-3xl font-bold">Blog</h1>
       {posts.length === 0 ? (
         <p>No posts yet. Please check back soon.</p>

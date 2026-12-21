@@ -7,12 +7,12 @@ if (!MONGO_URI) {
 }
 
 export function connect() {
-  mongoose
+  return mongoose
     .connect(MONGO_URI!, {
       tls: true,
     })
     .then(() => console.log("database connected sucessfully"))
-    .catch((e) => {
-      console.log("something went wrong", e);
+    .catch(() => {
+      console.log("database connection failed");
     });
 }

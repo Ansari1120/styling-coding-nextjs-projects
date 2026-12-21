@@ -1,9 +1,13 @@
 "use client";
 import React, { useState } from "react";
+import Link from "next/link";
 import { signIn } from "next-auth/react";
+import { redirect } from "next/navigation";
+import { useSession } from "next-auth/react";
 import AuthShell from "@/app/components/AuthShell";
 
 export default function Admin() {
+  const { data: status }: any = useSession(); // Use the useSession hook
   const [cridentials, setCridentials] = useState({
     email: "",
     password: "",
@@ -29,16 +33,29 @@ export default function Admin() {
       onSubmit();
     }
   };
+  if (status === "authenticated") {
+    return redirect("/");
+  }
   return (
-    <AuthShell title="Administrator" subtitle="Sign in to manage posts.">
-      <form action="#" method="POST" onSubmit={onSubmit} className="space-y-4">
+    <AuthShell title="Administrator" subtitle={
+        <>
+          Sign in to manage posts. Not an administrator?{" "}
+          <Link
+            href="/login"
+            className="font-medium text-primary underline-offset-4 hover:underline"
+          >
+            Back to login
+          </Link>
+        </>
+      }>
+      <form action="#" method="POST" onSubmit={(e) => e.preventDefault()} className="space-y-4">
         <div>
           <label htmlFor="admin-email" className="label">
             Email address
           </label>
           <input
             id="admin-email"
-            className="input"
+            className="input h-11 text-base sm:text-sm"
             type="email"
             autoComplete="email"
             placeholder="Email"
@@ -56,7 +73,7 @@ export default function Admin() {
           </label>
           <input
             id="admin-password"
-            className="input"
+            className="input h-11 text-base sm:text-sm"
             type="password"
             autoComplete="current-password"
             placeholder="Password"
@@ -73,7 +90,7 @@ export default function Admin() {
           disabled={loading ? true : false}
           onClick={onSubmit}
           type="button"
-          className="btn btn-primary w-full"
+          className="btn btn-primary h-11 w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2"
         >
           {loading ? (
             <>

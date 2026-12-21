@@ -3,12 +3,13 @@ import React, { useState } from "react";
 import Modal from "./Modal";
 import axios from "axios";
 import { useRouter } from "next/navigation";
-import { Toaster, toast } from "react-hot-toast";
+import { toast } from "react-hot-toast";
 import ImageUpload from "./ImageUpload";
-import AiAssist from "./AiAssist";
-import { Plus } from "lucide-react";
 import ReactQuill from "react-quill"; // Import the react-quill library
 import "react-quill/dist/quill.snow.css";
+import AiAssist from "./AiAssist";
+import { Plus } from "lucide-react";
+
 interface userType {
   title?: string;
   imageSrc?: string;
@@ -30,7 +31,20 @@ const AddPost = (props: userType) => {
     authorName: session?.user?.name,
     blogLikes: 0,
   });
-
+  const modules = {
+    toolbar: [
+      [{ header: [1, 2, 3, 4, 5, 6, false] }],
+      ["bold", "italic", "underline", "strike"],
+      [{ list: "ordered" }, { list: "bullet" }],
+      [{ script: "sub" }, { script: "super" }], // superscript/subscript
+      [{ indent: "-1" }, { indent: "+1" }], // outdent/indent
+      [{ color: [] }, { background: [] }], // dropdown with defaults from theme
+      [{ font: [] }],
+      [{ align: [] }],
+      ["link", "image"], // Add link and image controls
+      ["clean"], // Remove formatting button
+    ],
+  };
   const handleEditorChange = (content: string) => {
     setUserInput({ ...userInput, description: content });
   };
@@ -47,7 +61,7 @@ const AddPost = (props: userType) => {
       blogLikes: 0,
     };
     axios
-      .post(`http://localhost:3000/api/post`, updateBlog)
+      .post(`${process.env.BASE_URL}/api/post`, updateBlog)
       .then(() => {
         toast.success("Blog Post Added Sucessfully ");
       })
@@ -59,6 +73,7 @@ const AddPost = (props: userType) => {
           imageSrc: "",
         });
         setOpenModal(false);
+        toast.dismiss("1");
         router.refresh();
       });
   };
@@ -71,7 +86,6 @@ const AddPost = (props: userType) => {
 
   return (
     <div>
-      <Toaster position="top-right" />
       <button
         type="button"
         onClick={() => setOpenModal(true)}
@@ -109,6 +123,7 @@ const AddPost = (props: userType) => {
           <span className="label">Content</span>
           <div className="quill-wrap mb-5">
             <ReactQuill
+              modules={modules}
               value={userInput.description || ""}
               onChange={handleEditorChange}
             />

@@ -2,12 +2,13 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import axios from "axios";
-import { useSearchParams, useRouter } from "next/navigation";
-import { signIn } from "next-auth/react";
+import { useSearchParams, redirect } from "next/navigation";
+import { signIn, useSession } from "next-auth/react";
 import AuthShell from "@/app/components/AuthShell";
+import GuestButton from "../GuestButton";
 export default function Login() {
   const params = useSearchParams();
-  const router = useRouter();
+  const { data: status }: any = useSession(); // Use the useSession hook
   const [cridentials, setCridentials] = useState({
     email: "",
     password: "",
@@ -97,6 +98,9 @@ export default function Login() {
     errors.length >= 2 && !errors.message
       ? errors.filter((obj: any) => obj.field == field).map((obj: any) => obj.message)
       : "";
+  if (status === "authenticated") {
+    return redirect("/");
+  }
   return (
     <AuthShell
       title="Sign in"
@@ -117,6 +121,14 @@ export default function Login() {
             >
               Create a free account
             </Link>
+            <br />
+            Are you a blogger?{" "}
+            <Link
+              href="/admin"
+              className="font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Login as Administrator
+            </Link>
           </>
         )
       }
@@ -128,8 +140,10 @@ export default function Login() {
           </label>
           <input
             id="login-email"
-            className="input"
+            className="input h-11 text-base sm:text-sm"
             type="email"
+            name="email"
+            inputMode="email"
             autoComplete="email"
             placeholder="Email"
             onChange={(e) =>
@@ -154,14 +168,14 @@ export default function Login() {
             </label>
             <a
               href="#"
-              className="mb-1.5 text-xs font-medium text-primary hover:underline"
+              className="mb-1.5 inline-flex min-h-[28px] items-center text-xs font-medium text-primary hover:underline"
             >
               Forgot password?
             </a>
           </div>
           <input
             id="login-password"
-            className="input"
+            className="input h-11 text-base sm:text-sm"
             type="password"
             autoComplete="current-password"
             placeholder="Password"
@@ -181,7 +195,7 @@ export default function Login() {
           disabled={loading ? true : false}
           onClick={submitForm}
           type="button"
-          className="btn btn-primary w-full"
+          className="btn btn-primary h-11 w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2"
         >
           {loading ? (
             <>
@@ -192,7 +206,7 @@ export default function Login() {
           )}
         </button>
       </form>
-      <div className="my-6 flex items-center gap-3 text-xs uppercase tracking-wide text-muted-foreground" role="separator">
+      <div className="my-5 flex items-center gap-3 text-xs font-medium uppercase tracking-wider text-muted-foreground" role="separator">
         <span className="h-px flex-1 bg-border" />
         or
         <span className="h-px flex-1 bg-border" />
@@ -200,7 +214,7 @@ export default function Login() {
       <div className="space-y-2.5">
             <button
               type="button"
-              className="btn btn-secondary w-full"
+              className="btn btn-secondary h-11 w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
               onClick={GithubSignin}
               disabled={loadingGithub}
             >
@@ -213,7 +227,7 @@ export default function Login() {
             </button>
             <button
               type="button"
-              className="btn btn-secondary w-full"
+              className="btn btn-secondary h-11 w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
               onClick={GoogleSignin}
               disabled={loadingGoogle}
             >
@@ -226,7 +240,7 @@ export default function Login() {
             </button>
             <button
               type="button"
-              className="btn btn-secondary w-full"
+              className="btn btn-secondary h-11 w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
               onClick={FacebookSignin}
               disabled={loadingFaceBook}
             >
@@ -238,6 +252,7 @@ export default function Login() {
               {loadingFaceBook? "Redirecting…" : "Continue with Facebook"}
             </button>
       </div>
+      <GuestButton />
     </AuthShell>
   );
 }

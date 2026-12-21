@@ -1,11 +1,11 @@
 import AuthProvider from "@/context/authProvider";
-import Header from "./components/header";
 import { getServerSession } from "next-auth";
 import { options } from "./api/auth/[...nextauth]/options";
 import "./globals.css";
 import { Poppins } from "next/font/google";
 import type { Metadata } from "next";
 import Navbar from "./components/navbar";
+import AppToaster from "./components/AppToaster";
 
 const poppins = Poppins({
   subsets: ["latin"],
@@ -59,10 +59,9 @@ export default async function RootLayout({
     <html lang="en">
       <body className={poppins.className}>
         <AuthProvider>
-            <div className="bg-scroll bg-my_bg_image bg-cover mx-auto py-5 justify-center bg-no-repeat">
-              {session ? <Navbar /> : null}
-              {children}
-            </div>
+          <AppToaster />
+          {session ? <Navbar /> : null}
+          {children}
         </AuthProvider>
       </body>
     </html>
